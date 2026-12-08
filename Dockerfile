@@ -33,9 +33,10 @@ ENV NODE_ENV=production \
     GLADOS_DEFAULT_MODE=real \
     TZ=Europe/Paris
 COPY --from=build --chown=node:node /app /app
-# Les dossiers de données existent et appartiennent à `node` : un volume nommé neuf en hérite.
+# Les dossiers de données existent et appartiennent à `node` : un volume nommé neuf en hérite. /app lui-même aussi : le CRM y écrit
+# parfois (modules masqués dans Réglages, jeu de démonstration), et `WORKDIR` le crée sous root.
 RUN mkdir -p /app/data /app/.crm-comptes /sauvegardes /run/crm \
- && chown node:node /app/data /app/.crm-comptes /sauvegardes
+ && chown node:node /app /app/data /app/.crm-comptes /sauvegardes
 USER node
 VOLUME ["/app/data", "/app/.crm-comptes", "/sauvegardes"]
 EXPOSE 4100

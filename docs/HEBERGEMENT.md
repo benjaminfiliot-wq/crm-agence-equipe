@@ -15,7 +15,7 @@ Tout ce qui est décrit comme « vérifié » l'a été dans un projet Compose j
 - Ce dépôt : `git clone https://github.com/benjaminfiliot-wq/crm-agence-equipe`.
 - Pour l'accès à distance (option B ci-dessous) : un compte Tailscale, créé par le directeur.
 
-Ordre de grandeur mesuré : image ≈ 1,3 Go, 100 Mo de mémoire au repos (voir « Mesures »).
+Ordre de grandeur mesuré : image ≈ 1,2 Go, 100 Mo de mémoire au repos (voir « Mesures »).
 
 > Les automatisations (lecture des réservations Cal.com, tâches « 3 jours sans action », brief du matin) tournent **dans** le
 > conteneur : tant que la machine est éteinte ou en veille, elles ne tournent pas, et personne ne peut ouvrir le CRM.
