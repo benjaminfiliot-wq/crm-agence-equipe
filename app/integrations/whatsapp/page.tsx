@@ -34,7 +34,7 @@ function Facts({ rows }: { rows: Row[] }) {
 }
 
 function Pill({ state }: { state: 'connected' | 'not_configured' | 'error' }) {
-  const label = state === 'connected' ? 'Live' : state === 'error' ? 'Error' : 'Not configured';
+  const label = state === 'connected' ? 'En direct' : state === 'error' ? 'Erreur' : 'Non configuré';
   const tone =
     state === 'connected'
       ? 'text-os-accent'
@@ -69,53 +69,53 @@ export default async function WhatsAppConfigPage() {
 
   return (
     <div>
-      <PageHeader eyebrow="Connection settings" title="WhatsApp" back={{ href: '/integrations', label: 'Connections' }} />
+      <PageHeader eyebrow="Réglages de la connexion" title="WhatsApp" back={{ href: '/integrations', label: 'Intégrations' }} />
 
       <p className="mb-8 max-w-[58ch] text-[13px] leading-relaxed text-os-dim">
-        WhatsApp is two connections, not one. Reading works off the desktop app already installed on
-        this Mac. Sending cannot use that route at all, so it needs a WhatsApp Business number of its
-        own. Each is configured separately below.
+        WhatsApp, ce sont deux connexions, pas une. La lecture passe par l’application de bureau déjà installée sur
+        ce Mac. L’envoi ne peut pas du tout utiliser cette voie : il lui faut un numéro WhatsApp Business
+        dédié. Chacune se configure séparément ci-dessous.
       </p>
 
       <section className="mb-8">
-        <SectionHead label="Reading" count={1} />
+        <SectionHead label="Lecture" count={1} />
         <div className="rounded-lg-t border border-os-border bg-os-surface p-6">
           <div className="flex items-start justify-between gap-4">
             <div>
-              <div className="text-[14.5px] font-medium text-os-text">Local desktop app</div>
-              <div className="mt-1 text-[12.5px] text-os-dim">Reads the WhatsApp database on this Mac, read-only</div>
+              <div className="text-[14.5px] font-medium text-os-text">Application de bureau locale</div>
+              <div className="mt-1 text-[12.5px] text-os-dim">Lit la base WhatsApp de ce Mac, en lecture seule</div>
             </div>
             <Pill state={read?.state ?? status.state} />
           </div>
           <Facts
             rows={[
-              { label: 'Status', value: read?.detail ?? status.detail },
-              { label: 'Setup', value: 'Nothing to paste. Requires the desktop app signed in, and Full Disk Access for the process running this console.' },
-              { label: 'Gives you', value: 'Every chat, real message history, profile pictures, and downloaded media — voice notes, images, video, documents.' },
-              { label: 'Cannot do', value: 'Send anything. The app owns the encryption session, so writing to its store transmits nothing.' },
+              { label: 'État', value: read?.detail ?? status.detail },
+              { label: 'Configuration', value: 'Rien à coller. Nécessite l’application de bureau connectée, et l’accès complet au disque pour le processus qui fait tourner ce CRM.' },
+              { label: 'Ce que ça apporte', value: 'Toutes les conversations, le vrai historique des messages, les photos de profil et les médias téléchargés : notes vocales, images, vidéos, documents.' },
+              { label: 'Ce que ça ne permet pas', value: 'Envoyer quoi que ce soit. L’application garde la session de chiffrement : écrire dans sa base ne transmet rien.' },
             ]}
           />
         </div>
       </section>
 
       <section className="mb-8">
-        <SectionHead label="Sending" count={1} />
+        <SectionHead label="Envoi" count={1} />
         <div className="rounded-lg-t border border-os-border bg-os-surface p-6">
           <div className="flex items-start justify-between gap-4">
             <div>
               <div className="text-[14.5px] font-medium text-os-text">WhatsApp Business Cloud API</div>
-              <div className="mt-1 text-[12.5px] text-os-dim">Meta&apos;s official API, on a business number</div>
+              <div className="mt-1 text-[12.5px] text-os-dim">L’API officielle de Meta, sur un numéro professionnel</div>
             </div>
             <Pill state={send?.state ?? 'not_configured'} />
           </div>
           <Facts
             rows={[
-              { label: 'Setup', value: 'Paste the phone number id and access token from developers.facebook.com → your app → WhatsApp → API Setup.' },
-              { label: 'Gives you', value: 'Replies sent from here to anyone who messaged your business number, within 24 hours of their last message.' },
+              { label: 'Configuration', value: 'Collez l’identifiant du numéro de téléphone et le jeton d’accès depuis developers.facebook.com → votre application → WhatsApp → API Setup.' },
+              { label: 'Ce que ça apporte', value: 'Des réponses envoyées d’ici à toute personne ayant écrit à votre numéro professionnel, dans les 24 heures suivant son dernier message.' },
               {
-                label: 'Cannot do',
+                label: 'Ce que ça ne permet pas',
                 value:
-                  'Reach the personal chats above. It runs on a separate business number, cannot message groups or linked ids, and outside the 24-hour window only pre-approved templates go through.',
+                  'Joindre les conversations personnelles ci-dessus. Il fonctionne sur un numéro professionnel distinct, ne peut pas écrire aux groupes ni aux identifiants liés, et hors de la fenêtre de 24 heures seuls les modèles pré-approuvés passent.',
               },
             ]}
           />
@@ -131,21 +131,21 @@ export default async function WhatsAppConfigPage() {
       </section>
 
       <section className="mb-8">
-        <SectionHead label="Other ways to send" count={1} />
+        <SectionHead label="Autres façons d’envoyer" count={1} />
         <div className="rounded-lg-t border border-os-border bg-os-surface p-6">
-          <div className="text-[14.5px] font-medium text-os-text">Linked device</div>
-          <div className="mt-1 text-[12.5px] text-os-dim">Not built</div>
+          <div className="text-[14.5px] font-medium text-os-text">Appareil associé</div>
+          <div className="mt-1 text-[12.5px] text-os-dim">Non développé</div>
           <Facts
             rows={[
               {
-                label: 'What it is',
+                label: 'De quoi il s’agit',
                 value:
-                  'Pairing this console to your personal account by QR, the way WhatsApp Web does. It is the only route that can reply to the personal chats and groups above.',
+                  'Associer ce CRM à votre compte personnel par QR code, comme le fait WhatsApp Web. C’est la seule voie qui permette de répondre aux conversations personnelles et aux groupes ci-dessus.',
               },
               {
-                label: 'Why it is not here',
+                label: 'Pourquoi ce n’est pas proposé',
                 value:
-                  'It relies on an unofficial library. Meta does not sanction it and accounts get banned for automated use, so it is a deliberate decision rather than a default.',
+                  'Cette méthode repose sur une bibliothèque non officielle. Meta ne l’autorise pas et des comptes sont bannis pour usage automatisé : c’est donc une décision délibérée, pas un choix par défaut.',
               },
             ]}
           />

@@ -171,11 +171,17 @@ describe('F11: search and filter the catalogue', () => {
     expect(filterBrowse(items, { ...EMPTY_FILTER, states: ['not-connected'] }).map((i) => i.slug)).toEqual(['plaud', 'phantom']);
     expect(filterBrowse(items, { q: '', categories: ['Communication'], states: ['connected', 'key-saved'] }).map((i) => i.slug)).toEqual(['slack', 'fathom']);
     expect(filterBrowse(items, { ...EMPTY_FILTER, q: 'zzz' })).toEqual([]);
+    // la recherche ignore les accents et trouve aussi le libellé français de la catégorie
+    expect(filterBrowse([{ ...items[0], tagline: 'Réservations' }], { ...EMPTY_FILTER, q: 'reservations' })).toHaveLength(1);
+    expect(filterBrowse([{ ...items[0], tagline: 'Réservations' }], { ...EMPTY_FILTER, q: 'RÉSERVATIONS' })).toHaveLength(1);
+    expect(filterBrowse([{ ...items[0], category: 'Productivity' }], { ...EMPTY_FILTER, q: 'productivité' })).toHaveLength(1);
     expect(browseState({ connected: true, keySaved: false })).toBe('connected');
     expect(browseState({ connected: false, keySaved: true })).toBe('key-saved');
     expect(browseState({ connected: false, keySaved: false })).toBe('not-connected');
-    expect(resultCaption(0, 4)).toMatch(/No tools match/);
-    expect(resultCaption(2, 4)).toBe('2 of 4 tools');
+    expect(resultCaption(0, 4)).toMatch(/Aucun outil ne correspond/);
+    expect(resultCaption(2, 4)).toBe('2 outils sur 4');
+    expect(resultCaption(1, 4)).toBe('1 outil sur 4');
+    expect(resultCaption(4, 4)).toBe('Les 4 outils');
   });
 
   test('every FounderOS connector is in the catalogue with a setupHrefFor deep link (I-1)', async () => {
@@ -200,10 +206,10 @@ describe('F11: search and filter the catalogue', () => {
     const { default: Page } = await import('@/app/integrations/page');
     const html = renderWithRouter((await Page()) as ReactElement);
     const browse = html.slice(html.indexOf('data-integration-browser'));
-    expect(browse).toContain('Search tools');
-    expect(browse).toContain('aria-label="Filter by state"');
-    expect(browse).toContain('aria-label="Filter by category"');
-    for (const label of ['Connected', 'Key saved', 'Not connected', 'Communication', 'Finance']) expect(browse).toContain(label);
+    expect(browse).toContain('Rechercher un outil');
+    expect(browse).toContain('aria-label="Filtrer par état"');
+    expect(browse).toContain('aria-label="Filtrer par catégorie"');
+    for (const label of ['Connecté', 'Clé enregistrée', 'Non connecté', 'Communication', 'Finance', 'Productivité']) expect(browse).toContain(label);
     if (cookie.startsWith('glados')) {
       expect(browse).toContain('data-g="GSearch"');
       expect(browse).toContain('data-g="GChip"');

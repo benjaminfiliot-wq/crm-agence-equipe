@@ -47,12 +47,12 @@ export function useConnectFlow(slug: string) {
         body: JSON.stringify({ slug, values }),
       });
       const body = (await res.json()) as { ok: boolean; error?: string };
-      if (!body.ok) throw new Error(body.error ?? 'save failed');
+      if (!body.ok) throw new Error(body.error ?? 'enregistrement échoué');
       setOpen(false);
       setValues({});
       router.refresh();
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'save failed');
+      setError(e instanceof Error ? e.message : 'enregistrement échoué');
     } finally {
       setBusy(false);
     }
@@ -81,17 +81,17 @@ function ConnectFlowClassic({
   const statusChip = connected ? (
     <span className="flex items-center gap-2.5 text-[12px] text-os-muted">
       <span className="dot ok" />
-      Connected
+      Connecté
     </span>
   ) : keySaved ? (
     <span className="flex items-center gap-2.5 text-[12px] text-os-muted">
       <span className="dot warn" />
-      Key saved
+      Clé enregistrée
     </span>
   ) : (
     <span className="flex items-center gap-2.5 text-[12px] text-os-dim">
       <span className="dot off" />
-      Not connected
+      Non connecté
     </span>
   );
 
@@ -123,7 +123,7 @@ function ConnectFlowClassic({
             }}
             className="rounded-sm-t px-2.5 py-1 text-[12px] text-os-dim transition-colors hover:text-os-text"
           >
-            Cancel
+            Annuler
           </button>
           <button
             type="button"
@@ -131,7 +131,7 @@ function ConnectFlowClassic({
             onClick={() => void save()}
             className="rounded-sm-t bg-os-accent px-3 py-1 text-[12px] font-medium text-os-ink transition-colors hover:bg-os-accent2 disabled:opacity-40"
           >
-            {busy ? 'Saving…' : 'Save & connect'}
+            {busy ? 'Enregistrement…' : 'Enregistrer et connecter'}
           </button>
         </div>
       </div>
@@ -149,14 +149,14 @@ function ConnectFlowClassic({
             onClick={() => void disconnect()}
             className="rounded-sm-t px-2.5 py-1 text-[12px] text-os-dim transition-colors hover:text-os-text disabled:opacity-40"
           >
-            Disconnect
+            Déconnecter
           </button>
         ) : (
           <span
-            title="Credentials managed outside the console (canonical machine files)"
+            title="Identifiants gérés en dehors du CRM (fichiers canoniques de la machine)"
             className="c-chip cursor-default"
           >
-            Managed
+            Géré ailleurs
           </span>
         )
       ) : keys.length > 0 ? (
@@ -165,14 +165,14 @@ function ConnectFlowClassic({
           onClick={() => setOpen(true)}
           className="rounded-sm-t border border-os-border-strong bg-os-surface2 px-3 py-1 text-[12px] text-os-text transition-colors hover:bg-os-surface3"
         >
-          Connect
+          Connecter
         </button>
       ) : (
         <span
-          title={guidance ?? 'Connects through local setup, not a pasted key'}
+          title={guidance ?? 'Se connecte par une configuration locale, pas par une clé collée'}
           className="c-chip cursor-help"
         >
-          Setup
+          Configuration
         </span>
       )}
     </div>

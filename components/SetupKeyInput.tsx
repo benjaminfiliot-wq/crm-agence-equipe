@@ -23,7 +23,7 @@ export function useKeySave(envVar: string, present: boolean) {
         setValue('');
       } else {
         setState('error');
-        setError((await r.json()).error?.toString?.() ?? 'save failed');
+        setError((await r.json()).error?.toString?.() ?? 'enregistrement échoué');
       }
     } catch (e) {
       setState('error');
@@ -43,7 +43,7 @@ export function SetupKeyInput({ envVar, present, masked }: { envVar: string; pre
     <div className="flex flex-wrap items-center gap-2.5">
       {state === 'saved' ? (
         <span className="glass-chip inline-flex items-center gap-2 rounded-full px-3 py-1 text-[11.5px] text-os-muted">
-          <span className="dot ok" /> set {masked && <span className="font-mono">· {masked}</span>}
+          <span className="dot ok" /> défini {masked && <span className="font-mono">· {masked}</span>}
         </span>
       ) : (
         <>
@@ -60,13 +60,13 @@ export function SetupKeyInput({ envVar, present, masked }: { envVar: string; pre
             disabled={state === 'saving' || !value.trim()}
             className="c-btn c-btn-primary h-auto px-3.5 py-1.5 text-[12px]"
           >
-            {state === 'saving' ? 'Saving...' : 'Save'}
+            {state === 'saving' ? 'Enregistrement…' : 'Enregistrer'}
           </button>
         </>
       )}
       {state === 'saved' && (
         <button onClick={() => setState('idle')} className="text-[11.5px] text-os-dim transition-colors hover:text-os-text">
-          replace
+          remplacer
         </button>
       )}
       {error && (

@@ -15,7 +15,7 @@ import { SectionHead } from '@/components/terminal';
 import { ConnectionCard } from '@/components/ConnectionCard';
 import { IntegrationCategory } from '@/components/IntegrationCategory';
 import { IntegrationBrowser, type BrowserItem } from '@/components/integrations/IntegrationBrowser';
-import { browseState } from '@/lib/integration-browser';
+import { browseState, categoryLabel } from '@/lib/integration-browser';
 import { SynchroCalcom } from '@/components/agence/Champs';
 import { LSampleChip, SlabCard } from '@/components/legacy';
 import { isFilming } from '@/lib/demo-mode';
@@ -85,7 +85,7 @@ export default async function ConnectionsPage() {
           <IntegrationBrowser ui="glados" items={browseItems(card)} categories={categoryNames} gridClassName="kg-grid-3">
             <div className="kg-stack-sm">
               {categories.map(([category, tools]) => (
-                <CategoryG key={category} label={category} count={tools.length} slugs={tools.map((t) => t.slug)}>
+                <CategoryG key={category} label={categoryLabel(category)} count={tools.length} slugs={tools.map((t) => t.slug)}>
                   <div className="kg-grid-3">{tools.map((tool) => card(byId.get(tool.slug) as CatalogEntry))}</div>
                 </CategoryG>
               ))}
@@ -102,10 +102,10 @@ export default async function ConnectionsPage() {
       <PageHeader eyebrow="Connecteurs de l’agence" title="Intégrations" />
       {agenda}
 
-      {/* Your connected tools — driven by real connector status */}
+      {/* Vos outils connectés — pilotés par l'état réel des connecteurs */}
       {connected.length > 0 && (
         <section className="mb-8">
-          <SectionHead label="Your connected tools" count={connected.length} />
+          <SectionHead label="Vos outils connectés" count={connected.length} />
           <div className={GRID}>
             {connected.map((entry) => (
               <ConnectionCard key={entry.slug} entry={entry} guidance={guidanceFor(entry)} />
@@ -116,7 +116,7 @@ export default async function ConnectionsPage() {
 
       {/* Popular */}
       <section className="mb-8">
-        <SectionHead label="Popular" count={popular.length} />
+        <SectionHead label="Populaires" count={popular.length} />
         <div className={GRID}>
           {popular.map((entry) => (
             <ConnectionCard key={entry.slug} entry={entry} guidance={guidanceFor(entry)} />
@@ -126,7 +126,7 @@ export default async function ConnectionsPage() {
 
       {/* Browse by category — collapsible */}
       <section className="mb-8">
-        <SectionHead label="Browse by category" count={categories.length} />
+        <SectionHead label="Parcourir par catégorie" count={categories.length} />
         <IntegrationBrowser
           ui="classic"
           items={browseItems((entry) => <ConnectionCard key={entry.slug} entry={entry} guidance={guidanceFor(entry)} />)}
@@ -135,7 +135,7 @@ export default async function ConnectionsPage() {
         >
         <div className="flex flex-col gap-3.5">
           {categories.map(([category, tools], idx) => (
-            <IntegrationCategory key={category} label={category} count={tools.length} defaultOpen={idx === 0} slugs={tools.map((t) => t.slug)}>
+            <IntegrationCategory key={category} label={categoryLabel(category)} count={tools.length} defaultOpen={idx === 0} slugs={tools.map((t) => t.slug)}>
               <div className={GRID}>
                 {tools.map((tool) => (
                   <ConnectionCard

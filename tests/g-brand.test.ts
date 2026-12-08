@@ -110,8 +110,8 @@ describe('/setup on the client build has no "GladOS" text node (AC00.6)', () => 
     expect(text).not.toMatch(/GladOS/);
     expect(html).toContain('>CRM agence<');
     // S05 F05.90: Appearance is the first section heading on the page.
-    const firstSection = html.indexOf('Appearance');
-    for (const later of ['Bring-up', 'Recording', 'Security']) {
+    const firstSection = html.indexOf('>Apparence<');
+    for (const later of ['>Mise en route<', '>Démonstration<', '>Sécurité<']) {
       const at = html.indexOf(later);
       expect(at, later).toBeGreaterThan(firstSection);
     }

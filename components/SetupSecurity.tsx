@@ -7,10 +7,10 @@ import { KeyRound, LogOut, ShieldCheck, ShieldOff, Trash2 } from 'lucide-react';
 type Mode = 'idle' | 'set' | 'change' | 'rotate' | 'remove';
 
 const COPY: Record<Exclude<Mode, 'idle'>, { title: string; button: string; needsCurrent: boolean; needsNew: boolean }> = {
-  set: { title: 'Set the operator password', button: 'Set password', needsCurrent: false, needsNew: true },
-  change: { title: 'Change the operator password', button: 'Change password', needsCurrent: true, needsNew: true },
-  rotate: { title: 'Sign out every other device', button: 'Sign out others', needsCurrent: true, needsNew: false },
-  remove: { title: 'Remove the password', button: 'Remove password', needsCurrent: true, needsNew: false },
+  set: { title: 'Définir le mot de passe opérateur', button: 'Définir le mot de passe', needsCurrent: false, needsNew: true },
+  change: { title: 'Changer le mot de passe opérateur', button: 'Changer le mot de passe', needsCurrent: true, needsNew: true },
+  rotate: { title: 'Déconnecter tous les autres appareils', button: 'Déconnecter les autres', needsCurrent: true, needsNew: false },
+  remove: { title: 'Supprimer le mot de passe', button: 'Supprimer le mot de passe', needsCurrent: true, needsNew: false },
 };
 
 /**
@@ -59,7 +59,7 @@ export function usePasswordForm() {
     if (mode === 'idle') return;
     const spec = COPY[mode];
     if (spec.needsNew && next !== confirm) {
-      setError('the two new passwords do not match');
+      setError('les deux nouveaux mots de passe ne correspondent pas');
       return;
     }
     setBusy(true);
@@ -78,22 +78,22 @@ export function usePasswordForm() {
       });
       const data = (await res.json().catch(() => null)) as { error?: string } | null;
       if (!res.ok) {
-        setError(data?.error ?? 'could not save');
+        setError(data?.error ?? "l'enregistrement a échoué");
         return;
       }
       setNotice(
         mode === 'set'
-          ? 'Password set. Sign-in is now required on every device.'
+          ? 'Mot de passe défini. La connexion est désormais exigée sur chaque appareil.'
           : mode === 'change'
-            ? 'Password changed. Every other device has been signed out.'
+            ? 'Mot de passe changé. Tous les autres appareils ont été déconnectés.'
             : mode === 'rotate'
-              ? 'Every other device has been signed out.'
-              : 'Password removed. The console is open on this machine only.',
+              ? 'Tous les autres appareils ont été déconnectés.'
+              : 'Mot de passe supprimé. Le CRM n’est ouvert que sur cette machine.',
       );
       setMode('idle');
       router.refresh();
     } catch {
-      setError('could not reach the server');
+      setError('serveur injoignable');
     } finally {
       setBusy(false);
     }
@@ -119,27 +119,27 @@ function SecurityClassic({
         ) : (
           <ShieldOff size={16} strokeWidth={1.8} className="shrink-0 text-os-dim" />
         )}
-        <span className="text-[13.5px] font-medium">Operator password</span>
+        <span className="text-[13.5px] font-medium">Mot de passe opérateur</span>
         <span className="glass-chip inline-flex items-center gap-2 rounded-full px-3 py-1 text-[11.5px] text-os-muted">
-          <span className={configured ? 'dot ok' : 'dot warn'} /> {configured ? 'Password set' : 'Not configured'}
+          <span className={configured ? 'dot ok' : 'dot warn'} /> {configured ? 'Mot de passe défini' : 'Non configuré'}
         </span>
         {mode === 'idle' && (
           <span className="ml-auto flex flex-wrap items-center gap-2">
             {configured ? (
               <>
                 <button onClick={() => open('change')} className="c-btn h-auto px-3 py-1 text-[11.5px]">
-                  <KeyRound size={12} strokeWidth={1.8} /> Change
+                  <KeyRound size={12} strokeWidth={1.8} /> Changer
                 </button>
                 <button onClick={() => open('rotate')} className="c-btn h-auto px-3 py-1 text-[11.5px]">
-                  <LogOut size={12} strokeWidth={1.8} /> Sign out others
+                  <LogOut size={12} strokeWidth={1.8} /> Déconnecter les autres
                 </button>
                 <button onClick={() => open('remove')} className="c-btn h-auto px-3 py-1 text-[11.5px]">
-                  <Trash2 size={12} strokeWidth={1.8} /> Remove
+                  <Trash2 size={12} strokeWidth={1.8} /> Supprimer
                 </button>
               </>
             ) : (
               <button onClick={() => open('set')} className="c-btn c-btn-primary h-auto px-3.5 py-1.5 text-[12px]">
-                Set password
+                Définir le mot de passe
               </button>
             )}
           </span>
@@ -148,8 +148,8 @@ function SecurityClassic({
 
       <p className="mt-1.5 pl-[28px] text-[12.5px] leading-relaxed text-os-muted [overflow-wrap:anywhere]">
         {configured
-          ? 'Every page and API route asks for this password. It is stored as a scrypt hash in .env.local on this host and is never in git. Forgot it: delete the GLADOS_PASSWORD_HASH line from .env.local, restart, and set a new one here.'
-          : 'No password yet, so the console answers only on this machine: the server refuses to listen on any other address until one exists. Set a password to sign in from other devices on your network.'}
+          ? 'Chaque page et chaque route d’API demande ce mot de passe. Il est stocké sous forme de hash scrypt dans .env.local sur cet hôte, jamais dans git. Mot de passe oublié : supprimez la ligne GLADOS_PASSWORD_HASH de .env.local, redémarrez, puis définissez-en un nouveau ici.'
+          : 'Pas encore de mot de passe : le CRM ne répond que sur cette machine, le serveur refuse d’écouter sur toute autre adresse tant qu’il n’en existe pas. Définissez un mot de passe pour vous connecter depuis d’autres appareils de votre réseau.'}
       </p>
 
       {notice && (
@@ -166,7 +166,7 @@ function SecurityClassic({
               type="password"
               value={current}
               onChange={(e) => setCurrent(e.target.value)}
-              placeholder="Current password"
+              placeholder="Mot de passe actuel"
               autoComplete="current-password"
               autoFocus
               className={field}
@@ -178,7 +178,7 @@ function SecurityClassic({
                 type="password"
                 value={next}
                 onChange={(e) => setNext(e.target.value)}
-                placeholder="New password (8+ characters)"
+                placeholder="Nouveau mot de passe (8 caractères minimum)"
                 autoComplete="new-password"
                 autoFocus={!spec.needsCurrent}
                 className={field}
@@ -187,7 +187,7 @@ function SecurityClassic({
                 type="password"
                 value={confirm}
                 onChange={(e) => setConfirm(e.target.value)}
-                placeholder="Repeat new password"
+                placeholder="Répéter le nouveau mot de passe"
                 autoComplete="new-password"
                 className={field}
               />
@@ -195,7 +195,7 @@ function SecurityClassic({
           )}
           {mode === 'remove' && (
             <p className="text-[12px] text-os-dim">
-              Removing it signs this device out and puts the OS back to loopback-only until a new password is set.
+              Le supprimer déconnecte cet appareil et remet le CRM en accès local uniquement, jusqu’à ce qu’un nouveau mot de passe soit défini.
             </p>
           )}
           {error && (
@@ -209,10 +209,10 @@ function SecurityClassic({
               disabled={busy || (spec.needsCurrent && !current) || (spec.needsNew && (!next || !confirm))}
               className="c-btn c-btn-primary h-auto px-3.5 py-1.5 text-[12px] disabled:opacity-40"
             >
-              {busy ? 'Saving…' : spec.button}
+              {busy ? 'Enregistrement…' : spec.button}
             </button>
             <button type="button" onClick={close} className="text-[11.5px] text-os-dim transition-colors hover:text-os-text">
-              cancel
+              annuler
             </button>
           </div>
         </form>

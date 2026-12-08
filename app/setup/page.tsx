@@ -87,13 +87,13 @@ export default async function SetupPage() {
   return (
     <div>
       <PageHeader
-        eyebrow="System bring-up · keys, connectors and agents proven live"
-        title="Settings"
+        eyebrow="Mise en route du système · clés, connecteurs et agents vérifiés en direct"
+        title="Réglages"
         right={
           <div className="flex items-center gap-3">
-            <Badge tone="accent">{setup.totals.verified} verified</Badge>
-            <Badge tone="default">{setup.totals.marked} marked done</Badge>
-            <Badge tone={setup.totals.open > 0 ? 'warn' : 'ok'}>{setup.totals.open} open</Badge>
+            <Badge tone="accent">{setup.totals.verified} vérifiées</Badge>
+            <Badge tone="default">{setup.totals.marked} cochées</Badge>
+            <Badge tone={setup.totals.open > 0 ? 'warn' : 'ok'}>{setup.totals.open} à faire</Badge>
           </div>
         }
       />
@@ -101,8 +101,8 @@ export default async function SetupPage() {
       {/* Appearance first (S05 F05.90): style, colour and mode for every page,
           applied the moment they are picked and kept per browser (S00 FR-13). */}
       <section className="mb-10 max-w-[860px]">
-        <Label rule>Appearance</Label>
-        <p className="mb-3 mt-2 text-[12.5px] text-os-dim">How every page looks. Changes apply immediately.</p>
+        <Label rule>Apparence</Label>
+        <p className="mb-3 mt-2 text-[12.5px] text-os-dim">L’aspect de chaque page. Les changements s’appliquent immédiatement.</p>
         <AppearancePicker initial={getStoredAppearance()} rollout={rolloutProgress()} />
       </section>
 
@@ -110,16 +110,16 @@ export default async function SetupPage() {
       <section id="modules" className="mb-10 max-w-[860px]">
         <Label rule>Modules</Label>
         <p className="mb-3 mt-2 text-[12.5px] text-os-dim">
-          Which pages this OS shows. A module that is off leaves the sidebar, search and number keys; its data is kept.
+          Les pages que ce CRM affiche. Un module désactivé disparaît de la barre latérale, de la recherche et des raccourcis numériques ; ses données sont conservées.
         </p>
         <ModulesClassic initialOff={getModulesOff()} />
       </section>
 
       {/* Progress: verified fills solid, marked-done fills dimmer — the split stays visible. */}
-      <Label rule>Bring-up</Label>
+      <Label rule>Mise en route</Label>
       <div className="mb-2 mt-3 flex items-baseline justify-between">
         <span className="text-[12.5px] tabular-nums text-os-muted">
-          {done} of {setup.totals.total} steps done
+          {done} étapes sur {setup.totals.total} terminées
         </span>
         <span className="text-[12.5px] tabular-nums text-os-dim">{Math.round(pct * 100)}%</span>
       </div>
@@ -133,10 +133,10 @@ export default async function SetupPage() {
 
       {/* Recording — which dataset the OS is reading. Switching never writes to the other one. */}
       <section className="mb-10 max-w-[860px]">
-        <Label rule>Recording</Label>
+        <Label rule>Démonstration</Label>
         <p className="mb-3 mt-2 text-[12.5px] text-os-dim">
-          Point the OS at the sample dataset for filming. This only changes which directory the stores read; your real
-          data is never seeded over or copied.
+          Faites lire au CRM le jeu de données d’exemple pour filmer ou présenter. Seul le dossier lu par les stockages change ; vos données
+          réelles ne sont jamais écrasées ni copiées.
         </p>
         <SetupFilming
           filming={filmingMode()}
@@ -147,9 +147,9 @@ export default async function SetupPage() {
 
       {/* Security — who can open this OS. The password is set here, never in a config file. */}
       <section className="mb-10 max-w-[860px]">
-        <Label rule>Security</Label>
+        <Label rule>Sécurité</Label>
         <p className="mb-3 mt-2 text-[12.5px] text-os-dim">
-          Who can open this OS. Without a password it answers only on this machine; with one, every device signs in.
+          Qui peut ouvrir ce CRM. Sans mot de passe, il ne répond que sur cette machine ; avec un mot de passe, chaque appareil doit se connecter.
         </p>
         <SetupSecurity configured={isConfigured()} />
       </section>
@@ -197,11 +197,11 @@ export default async function SetupPage() {
                       <span className="text-[13.5px] font-medium">{step.title}</span>
                       {step.auto ? (
                         <span className="text-[11.5px] text-os-dim">
-                          {step.status === 'verified' ? 'auto-verified' : 'auto-checks'}
+                          {step.status === 'verified' ? 'vérifiée automatiquement' : 'contrôles automatiques'}
                         </span>
                       ) : (
                         <span className="inline-flex items-center gap-1 text-[11.5px] text-os-dim">
-                          <UserRound size={11} strokeWidth={1.7} /> yours to confirm
+                          <UserRound size={11} strokeWidth={1.7} /> à confirmer par vous
                         </span>
                       )}
                       <span className="ml-auto flex items-center gap-2.5">
@@ -211,7 +211,7 @@ export default async function SetupPage() {
                             href={step.href}
                             className="inline-flex items-center gap-1 text-[12.5px] text-os-dim transition-colors hover:text-os-text"
                           >
-                            open <ExternalLink size={11} strokeWidth={1.8} />
+                            ouvrir <ExternalLink size={11} strokeWidth={1.8} />
                           </Link>
                         )}
                       </span>
@@ -235,9 +235,9 @@ export default async function SetupPage() {
       </div>
 
       <p className="mt-10 max-w-[860px] text-[12.5px] leading-relaxed text-os-dim">
-        Everything auto-checked here reads the same live sources as the rest of the OS — keys, connector probes, agent
-        status, files on disk. Only the five human steps have boxes to tick. If a step looks done but is not verified,
-        the wiring is not actually proven yet.
+        Tout ce qui est contrôlé automatiquement ici lit les mêmes sources en direct que le reste du CRM : clés, sondes des connecteurs,
+        état des agents, fichiers sur disque. Seules les cinq étapes humaines ont une case à cocher. Si une étape semble faite mais
+        n’est pas vérifiée, le branchement n’est pas encore prouvé.
       </p>
     </div>
   );

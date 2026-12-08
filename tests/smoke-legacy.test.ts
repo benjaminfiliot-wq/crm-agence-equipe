@@ -50,7 +50,7 @@ describe('Legacy smoke: Both pages render under legacy · mono', () => {
     const html = renderWithRouter((await Page()) as ReactElement);
     const i = html.indexOf('data-appearance="legacy"');
     expect(i).toBeGreaterThan(-1);
-    const picker = html.slice(i, html.indexOf('Saved on this browser.', i));
+    const picker = html.slice(i, html.indexOf('Enregistré sur ce navigateur.', i));
     expect(picker).toMatch(/aria-label="Style"/);
     expect(picker).toContain('Bennett Legacy');
     expect(picker).toContain('Monolith');

@@ -47,7 +47,7 @@ export function ConnectionCard({ entry, guidance }: { entry: CatalogEntry; guida
               />
               <span className="text-os-dim">{c.label}</span>
               <span className="ml-auto text-os-dim">
-                {c.state === 'connected' ? 'Live' : c.state === 'error' ? 'Error' : 'Not set up'}
+                {c.state === 'connected' ? 'En direct' : c.state === 'error' ? 'Erreur' : 'Non configuré'}
               </span>
             </li>
           ))}
@@ -57,7 +57,7 @@ export function ConnectionCard({ entry, guidance }: { entry: CatalogEntry; guida
               className="rounded-[8px] border px-2.5 py-[3px] text-[11.5px] font-medium text-os-accent transition-colors hover:bg-[var(--accent-soft)]"
               style={{ borderColor: 'var(--accent-line)' }}
             >
-              Configure <span aria-hidden>›</span>
+              Configurer <span aria-hidden>›</span>
             </Link>
           </li>
         </ul>

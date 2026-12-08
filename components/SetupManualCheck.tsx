@@ -40,10 +40,10 @@ export function SetupManualCheck({ id, marked }: { id: string; marked: boolean }
     >
       {marked ? (
         <>
-          <span className="dot ok" /> Done — undo
+          <span className="dot ok" /> Fait — annuler
         </>
       ) : (
-        'Mark done'
+        'Marquer comme fait'
       )}
     </button>
   );

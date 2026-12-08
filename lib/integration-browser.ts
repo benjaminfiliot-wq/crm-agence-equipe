@@ -9,10 +9,30 @@
  * live, else `not connected`.
  */
 
+/** Le nom affiché de chaque catégorie ; la clé (anglaise) reste l'identifiant stable du filtre et du schéma. */
+export const CATEGORY_LABELS: Record<string, string> = {
+  Productivity: 'Productivité',
+  Communication: 'Communication',
+  'CRM & Sales': 'CRM et ventes',
+  Developer: 'Développement',
+  Scheduling: 'Planification',
+  Finance: 'Finance',
+  Marketing: 'Marketing',
+  Storage: 'Stockage',
+  Knowledge: 'Connaissances',
+  'AI & Automation': 'IA et automatisation',
+  Creative: 'Création',
+};
+
+/** Le libellé français d'une catégorie ; une catégorie inconnue s'affiche telle quelle. */
+export function categoryLabel(category: string): string {
+  return CATEGORY_LABELS[category] ?? category;
+}
+
 export const BROWSE_STATES = [
-  { id: 'connected', label: 'Connected' },
-  { id: 'key-saved', label: 'Key saved' },
-  { id: 'not-connected', label: 'Not connected' },
+  { id: 'connected', label: 'Connecté' },
+  { id: 'key-saved', label: 'Clé enregistrée' },
+  { id: 'not-connected', label: 'Non connecté' },
 ] as const;
 export type BrowseState = (typeof BROWSE_STATES)[number]['id'];
 
@@ -38,7 +58,14 @@ export function isFiltering(f: BrowseFilter): boolean {
   return f.q.trim() !== '' || f.categories.length > 0 || f.states.length > 0;
 }
 
-const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+/** Minuscules, sans accents (« Réservations » se trouve en tapant « reservations »), tout le reste devient un espace. */
+const norm = (s: string) =>
+  s
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
 
 /**
  * Every item that matches all of: each word of the query somewhere in the
@@ -51,7 +78,7 @@ export function filterBrowse<T extends BrowseItem>(items: readonly T[], f: Brows
     if (f.categories.length > 0 && !f.categories.includes(i.category)) return false;
     if (f.states.length > 0 && !f.states.includes(i.state)) return false;
     if (words.length === 0) return true;
-    const hay = norm(`${i.name} ${i.tagline} ${i.slug} ${i.category}`);
+    const hay = norm(`${i.name} ${i.tagline} ${i.slug} ${i.category} ${categoryLabel(i.category)}`);
     return words.every((w) => hay.includes(w));
   });
 }
@@ -65,6 +92,6 @@ export function countBy<T extends BrowseItem>(items: readonly T[], key: 'categor
 
 /** The result line under the filters. */
 export function resultCaption(n: number, total: number): string {
-  if (n === 0) return 'No tools match. Clear the filters to see all of them.';
-  return n === total ? `All ${total} tools` : `${n} of ${total} tools`;
+  if (n === 0) return 'Aucun outil ne correspond. Effacez les filtres pour tous les voir.';
+  return n === total ? `Les ${total} outils` : `${n} outil${n > 1 ? 's' : ''} sur ${total}`;
 }

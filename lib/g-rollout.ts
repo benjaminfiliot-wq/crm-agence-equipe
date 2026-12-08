@@ -28,5 +28,5 @@ export function rolloutProgress(ready: readonly string[] = G_READY): RolloutProg
 /** The Settings line, or null once every page is converted (the line is removed at G-final). */
 export function rolloutLine({ ready, total }: RolloutProgress): string | null {
   if (ready >= total) return null;
-  return `${ready} of ${total} pages use the new widgets; the rest keep Classic widgets in your colours.`;
+  return `${ready} pages sur ${total} utilisent les nouveaux widgets ; les autres gardent les widgets Classic à vos couleurs.`;
 }

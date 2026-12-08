@@ -48,9 +48,9 @@ import { rolloutLine, type RolloutProgress } from '@/lib/g-rollout';
  */
 
 const MODE_OPTIONS: { value: ModePref; label: string }[] = [
-  { value: 'dark', label: 'Dark' },
-  { value: 'light', label: 'Light' },
-  { value: 'system', label: 'System' },
+  { value: 'dark', label: 'Sombre' },
+  { value: 'light', label: 'Clair' },
+  { value: 'system', label: 'Système' },
 ];
 
 type Stored = StoredChoice;
@@ -101,9 +101,9 @@ export function AppearancePicker({ initial, rollout }: AppearancePickerProps) {
   };
 
   const styleOptions: { value: UiStyle; label: string; title: string }[] = [
-    { value: 'glados', label: STYLE_LABELS.glados, title: `The ${BRAND.name} widgets, with your colour and mode` },
-    { value: 'classic', label: STYLE_LABELS.classic, title: 'The original widgets and the five Classic themes' },
-    { value: 'legacy', label: STYLE_LABELS.legacy, title: "Bennett's design: JetBrains Mono, one slab per page, colour for status only" },
+    { value: 'glados', label: STYLE_LABELS.glados, title: `Les widgets ${BRAND.name}, avec votre couleur et votre mode` },
+    { value: 'classic', label: STYLE_LABELS.classic, title: 'Les widgets d’origine et les cinq thèmes Classic' },
+    { value: 'legacy', label: STYLE_LABELS.legacy, title: 'Le design Legacy : JetBrains Mono, un bloc par page, la couleur réservée aux statuts' },
   ];
 
   if (stored.ui === 'legacy') {
@@ -118,10 +118,10 @@ export function AppearancePicker({ initial, rollout }: AppearancePickerProps) {
           <GSegmented className="appset-seg" size="md" label="Style" options={styleOptions} value={stored.ui} onChange={setStyle} />
         </div>
         <div className="appset-row">
-          <span className="appset-label">Colour</span>
+          <span className="appset-label">Couleur</span>
           <ThemePicker />
         </div>
-        <p className="appset-caption">Saved on this browser.</p>
+        <p className="appset-caption">Enregistré sur ce navigateur.</p>
       </div>
     );
   }
@@ -129,7 +129,7 @@ export function AppearancePicker({ initial, rollout }: AppearancePickerProps) {
   const line = rolloutLine(rollout);
   return (
     <div data-appearance="glados" className="appset appset-g">
-      <GCard p={20} aria-label="Appearance">
+      <GCard p={20} aria-label="Apparence">
         <div className="appset-row">
           <span className="appset-label">Style</span>
           <GSegmented size="md" label="Style" options={styleOptions} value={stored.ui} onChange={setStyle} />
@@ -137,7 +137,7 @@ export function AppearancePicker({ initial, rollout }: AppearancePickerProps) {
         </div>
         <div className="appset-row">
           <span className="appset-label" id="appset-colour-label">
-            Colour
+            Couleur
           </span>
           <AccentSwatches value={stored.accent} onChange={(accent) => save({ ...stored, accent })} />
         </div>
@@ -151,11 +151,11 @@ export function AppearancePicker({ initial, rollout }: AppearancePickerProps) {
             onChange={(mode) => save({ ...stored, mode })}
           />
           {stored.mode === 'system' && (
-            <p className="appset-note">following your OS: {applied.mode === 'light' ? 'Light' : 'Dark'}</p>
+            <p className="appset-note">suit votre système : {applied.mode === 'light' ? 'Clair' : 'Sombre'}</p>
           )}
         </div>
       </GCard>
-      <p className="appset-caption">Saved on this browser.</p>
+      <p className="appset-caption">Enregistré sur ce navigateur.</p>
     </div>
   );
 }
