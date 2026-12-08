@@ -52,12 +52,6 @@ describe('API route handlers', () => {
     expect(body.run.summary.length).toBeGreaterThan(0);
   });
 
-  test('GET /api/roadmap returns items grouped by quarter', async () => {
-    const { GET } = await import('@/app/api/roadmap/route');
-    const res = await GET();
-    const body = await res.json();
-    expect(body.quarters).toEqual([]);
-  });
 
   test('GET /api/metrics returns analytics metrics', async () => {
     const { GET } = await import('@/app/api/metrics/route');
@@ -106,49 +100,9 @@ describe('API route handlers', () => {
     expect(body.doctor.detail.length).toBeGreaterThan(0);
   });
 
-  test('GET /api/social returns the growth dashboard with the real accounts', async () => {
-    const { GET } = await import('@/app/api/social/route');
-    const res = await GET();
-    expect(res.status).toBe(200);
-    const body = await res.json();
-    expect(body.platforms).toEqual([]);
-    expect(body.totalFollowers).toBe(0);
-  });
 
-  test('GET /api/social includes email list and DM totals, honestly empty', async () => {
-    const { GET } = await import('@/app/api/social/route');
-    const res = await GET();
-    const body = await res.json();
-    expect(body.emailList).toBeDefined();
-    expect(typeof body.totalDms).toBe('number');
-    // nothing invented: zero DMs and no email history until connectors land
-    expect(body.totalDms).toBe(0);
-    expect('monthlyGrowthPct' in body).toBe(true); // number | null, both valid
-  });
 
-  test('GET /api/social/series returns labelled audience + DM series with ranges', async () => {
-    const { GET } = await import('@/app/api/social/series/route');
-    const aud = await GET(new Request('http://localhost/api/social/series?metric=audience'));
-    expect(aud.status).toBe(200);
-    const audBody = await aud.json();
-    expect(audBody.metric).toBe('audience');
-    expect(audBody.ranges).toEqual([7, 30, 60, 'all']);
-    expect(Array.isArray(audBody.series)).toBe(true);
-    expect(audBody.series.some((s: { key: string }) => s.key === 'all')).toBe(true);
-    expect(audBody.series.find((s: { key: string }) => s.key === 'all').points.length).toBe(0);
 
-    const dms = await GET(new Request('http://localhost/api/social/series?metric=dms'));
-    const dmsBody = await dms.json();
-    expect(dmsBody.metric).toBe('dms');
-    // zero DM history in the real seed
-    expect(dmsBody.series[0].points.length).toBe(0);
-  });
-
-  test('GET /api/social/series rejects an unknown metric', async () => {
-    const { GET } = await import('@/app/api/social/series/route');
-    const res = await GET(new Request('http://localhost/api/social/series?metric=bogus'));
-    expect(res.status).toBe(400);
-  });
 
   test('GET /api/funnel returns a validated summary + journeys', async () => {
     const { GET } = await import('@/app/api/funnel/route');
@@ -177,95 +131,11 @@ describe('API route handlers', () => {
     expect(res.status).toBe(400);
   });
 
-  test('GET /api/social exposes audience + DM growth across ranges', async () => {
-    const { GET } = await import('@/app/api/social/route');
-    const res = await GET();
-    const body = await res.json();
-    for (const key of ['d7', 'd30', 'd60', 'allTime']) {
-      expect(key in body.audienceGrowth).toBe(true);
-      expect(key in body.dmGrowth).toBe(true);
-    }
-    expect(body.audienceTotal).toBe(0);
-  });
 
-  test('POST /api/social/posts enqueues a post; GET lists the queue', async () => {
-    const route = await import('@/app/api/social/posts/route');
-    const post = await route.POST(
-      new Request('http://localhost/api/social/posts', {
-        method: 'POST',
-        body: JSON.stringify({ caption: 'launch day 🚀', platforms: ['instagram', 'tiktok'] }),
-      }),
-    );
-    expect(post.status).toBe(201);
-    const created = await post.json();
-    expect(created.post.status).toBe('queued');
-    expect(created.post.platforms).toEqual(['instagram', 'tiktok']);
 
-    const list = await route.GET();
-    const body = await list.json();
-    expect(body.posts.some((p: { id: string }) => p.id === created.post.id)).toBe(true);
-  });
 
-  test('POST /api/social/posts rejects an empty caption or no platforms', async () => {
-    const route = await import('@/app/api/social/posts/route');
-    const bad = await route.POST(
-      new Request('http://localhost/api/social/posts', {
-        method: 'POST',
-        body: JSON.stringify({ caption: '', platforms: [] }),
-      }),
-    );
-    expect(bad.status).toBe(400);
-  });
 
-  test('DELETE /api/social/posts withdraws queued posts only (H40)', async () => {
-    const route = await import('@/app/api/social/posts/route');
-    const { getDb } = await import('@/lib/data');
-    const del = (id?: string) =>
-      route.DELETE(
-        new Request(`http://localhost/api/social/posts${id === undefined ? '' : `?id=${encodeURIComponent(id)}`}`, {
-          method: 'DELETE',
-        }),
-      );
 
-    expect((await del()).status).toBe(400);
-    expect((await del('no-such-post')).status).toBe(404);
-
-    const made = await route.POST(
-      new Request('http://localhost/api/social/posts', {
-        method: 'POST',
-        body: JSON.stringify({ caption: 'withdraw me', platforms: ['linkedin'] }),
-      }),
-    );
-    const { post } = await made.json();
-    const ok = await del(post.id);
-    expect(ok.status).toBe(200);
-    expect(getDb().socialPosts.all().some((p) => p.id === post.id)).toBe(false);
-
-    getDb().socialPosts.enqueue({ ...post, id: 'already-out', status: 'published' });
-    const conflict = await del('already-out');
-    expect(conflict.status).toBe(409);
-    expect(getDb().socialPosts.all().some((p) => p.id === 'already-out')).toBe(true);
-  });
-
-  test('GET /api/social/[platform] returns one platform’s analytics', async () => {
-    const { GET } = await import('@/app/api/social/[platform]/route');
-    const res = await GET(new Request('http://localhost/api/social/instagram'), {
-      params: { platform: 'instagram' },
-    });
-    expect(res.status).toBe(200);
-    const body = await res.json();
-    expect(body.platform).toBe('instagram');
-    expect(body.account).toBeNull();
-    expect(body.snapshots).toEqual([]);
-  });
-
-  test('GET /api/social/[platform] 404s for an untracked platform', async () => {
-    const { GET } = await import('@/app/api/social/[platform]/route');
-    const res = await GET(new Request('http://localhost/api/social/myspace'), {
-      params: { platform: 'myspace' },
-    });
-    expect(res.status).toBe(404);
-  });
 
   test('GET /api/brain reports real gbrain status', async () => {
     const { GET } = await import('@/app/api/brain/route');

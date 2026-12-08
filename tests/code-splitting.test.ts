@@ -22,29 +22,6 @@ describe('code-splitting the heavy graphs', () => {
     expect(src).not.toMatch(/import \{ KnowledgeGraph \}/);
   });
 
-  test('the Neural view is cut and archived (GladOS UI H34, AC05.5)', () => {
-    const src = read('components/BrainGraphView.tsx');
-    // no Neural control and no import of the archived engine
-    expect(src).not.toMatch(/label: 'Neural'|NeuralGraph'\)/);
-    expect(src).not.toMatch(/aria-pressed/);
-    expect(existsSync(join(process.cwd(), 'components/NeuralGraph.tsx'))).toBe(false);
-    expect(existsSync(join(process.cwd(), 'lib/neural-layout.ts'))).toBe(false);
-    for (const f of ['NeuralGraph.tsx', 'NeuralDetail.tsx', 'neural-layout.ts', 'README.md']) {
-      expect(existsSync(join(process.cwd(), 'archive/neural-graph', f)), f).toBe(true);
-    }
-  });
-
-  test('the social page pulls AudienceConsistency through a lazy client wrapper', () => {
-    expect(existsSync(join(process.cwd(), 'components/AudienceConsistencyLazy.tsx'))).toBe(true);
-    const lazy = read('components/AudienceConsistencyLazy.tsx');
-    expect(lazy).toContain("'use client'");
-    expect(lazy).toMatch(/dynamic\(\s*\(\)\s*=>\s*import\('@\/components\/AudienceConsistency'\)/);
-    expect(lazy).toMatch(/ssr:\s*false/);
-    expect(lazy).toContain('rounded-lg-t border border-os-border bg-os-surface'); // card-shaped placeholder
-    const page = read('app/social/page.tsx');
-    expect(page).toContain('AudienceConsistencyLazy');
-    expect(page).not.toMatch(/from '@\/components\/AudienceConsistency';/);
-  });
 
   test('the funnel page carries no heavy board: the retired visualizations stay gone', () => {
     const page = read('app/funnel/page.tsx');

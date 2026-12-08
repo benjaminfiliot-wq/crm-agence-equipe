@@ -11,7 +11,7 @@ describe('sendEmailReply', () => {
   it('returns ok:false for an empty recipient without attempting a send', async () => {
     const r = await sendEmailReply(
       { accountId: 'inbox-1', to: '', subject: 'Re', text: 'hi' },
-      { INBOX_1_HOST: 'imap.gmail.com', INBOX_1_USER: 'me@x.com', INBOX_1_PASS: 'p' },
+      { INBOX_1_HOST: 'imap.gmail.com', INBOX_1_USER: 'me@x.example', INBOX_1_PASS: 'p' },
     );
     expect(r.ok).toBe(false);
   });
@@ -21,7 +21,7 @@ describe('sendEmailReply', () => {
       { accountId: 'inbox-1', to: 'x@example.com', subject: 'Re', text: 'hi' },
       {
         INBOX_1_HOST: 'imap.gmail.com',
-        INBOX_1_USER: 'me@x.com',
+        INBOX_1_USER: 'me@x.example',
         INBOX_1_PASS: 'p',
         GSEND_BIN: '/nonexistent/gsend-binary',
       },

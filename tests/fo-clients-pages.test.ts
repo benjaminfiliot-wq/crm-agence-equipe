@@ -10,14 +10,10 @@ import { describe, expect, test } from 'vitest';
 import { renderWithRouter } from './helpers/render-client';
 import { buildClientsView, launchBlockedReason, slackHrefFor, writeBlockedReason, ageLabel } from '@/lib/clients-view';
 import type { ClientsPayload } from '@/lib/clients-data';
-import { buildLeadMagnetsPage, linkLabel } from '@/lib/lead-magnets';
 import { sampleClients, sampleLeadMagnets } from '@/lib/fo-sample';
 import { ClientsG } from '@/components/clients/ClientsG';
 import { ClientsClassic } from '@/components/clients/ClientsClassic';
-import { LeadMagnetsG } from '@/components/lead-magnets/LeadMagnetsG';
-import { LeadMagnetsClassic } from '@/components/lead-magnets/LeadMagnetsClassic';
 import { G_READY, G_TREE_FILES } from '@/lib/g-ready';
-import { validateForm, EMPTY_FORM } from '@/components/lead-magnets/use-lead-magnets';
 
 const read = (p: string) => readFileSync(path.join(process.cwd(), p), 'utf8');
 const NOW = new Date('2026-10-12T15:00:00Z');
@@ -151,92 +147,5 @@ describe('/clients trees', () => {
   });
 });
 
-describe('lead magnets page model', () => {
-  test('LM-3: captures are "Not tracked" with a Trakyo Set up link when unkeyed, never 0', () => {
-    const p = buildLeadMagnetsPage(sampleLeadMagnets(NOW), { filter: null, mode: 'live', trakyoConfigured: false, trakyoSetupHref: '/integrations#trakyo', now: NOW });
-    expect(p.capturesNote).toBe('Not tracked');
-    expect(p.view.captures.setupHref).toBe('/integrations#trakyo');
-    const keyed = buildLeadMagnetsPage(sampleLeadMagnets(NOW), { filter: null, mode: 'live', trakyoConfigured: true, trakyoSetupHref: '/integrations#trakyo', now: NOW });
-    expect(keyed.capturesNote).toBe('Not tracked');
-    expect(keyed.capturesReason).toMatch(/per content item, not per landing URL/);
-    expect(keyed.view.captures.setupHref).toBeNull();
-  });
 
-  test('subtitle, filter and link label', () => {
-    const p = buildLeadMagnetsPage(sampleLeadMagnets(NOW), { filter: 'live', mode: 'sample', trakyoConfigured: false, trakyoSetupHref: '/x', now: NOW });
-    expect(p.subtitle).toBe('4 pages · 2 live');
-    expect(p.rows.map((r) => r.status)).toEqual(['live', 'live']);
-    expect(p.rows.every((r) => r.sample)).toBe(true);
-    expect(linkLabel('https://www.example.com/kit/')).toBe('example.com/kit');
-    expect(p.weeks.counts).toHaveLength(12);
-  });
 
-  test('LM-1: the form rejects an empty name and a non-https URL before sending', () => {
-    expect(validateForm(EMPTY_FORM)).toMatchObject({ name: expect.any(String), liveUrl: expect.any(String) });
-    expect(validateForm({ ...EMPTY_FORM, name: 'Kit', liveUrl: 'http://example.com' }).liveUrl).toMatch(/https/);
-    expect(validateForm({ ...EMPTY_FORM, name: 'Kit', liveUrl: 'https://example.com/kit' })).toEqual({});
-  });
-});
-
-describe('/lead-magnets trees', () => {
-  const blank = buildLeadMagnetsPage([], { filter: null, mode: 'live', trakyoConfigured: false, trakyoSetupHref: '/integrations#trakyo', now: NOW });
-  const sample = buildLeadMagnetsPage(sampleLeadMagnets(NOW), { filter: null, mode: 'sample', trakyoConfigured: false, trakyoSetupHref: '/integrations#trakyo', now: NOW });
-  const liveRows = sampleLeadMagnets(NOW).map((m) => ({ ...m, id: m.id.replace('sample-', 'lm-') }));
-  const populated = buildLeadMagnetsPage(liveRows, { filter: null, mode: 'live', trakyoConfigured: false, trakyoSetupHref: '/integrations#trakyo', now: NOW });
-
-  test('fresh install: the empty line and Register, no sample badge', () => {
-    for (const html of [render(createElement(LeadMagnetsG, { page: blank })), render(createElement(LeadMagnetsClassic, { page: blank }))]) {
-      expect(html).toContain('No lead magnets yet.');
-      expect(html).toContain('Register the first page you send people to.');
-      expect(html).toContain('0 pages · 0 live');
-      expect(html).not.toContain('data-sample-badge');
-    }
-  });
-
-  test('sample: badged, rows are read only', () => {
-    for (const html of [render(createElement(LeadMagnetsG, { page: sample })), render(createElement(LeadMagnetsClassic, { page: sample }))]) {
-      expect(html).toContain('data-sample-badge');
-      expect(html).toContain('Automation starter kit');
-    }
-  });
-
-  test('populated: Captures say Not tracked with the Trakyo Set up link; never a 0 capture', () => {
-    const g = render(createElement(LeadMagnetsG, { page: populated }));
-    const c = render(createElement(LeadMagnetsClassic, { page: populated }));
-    for (const html of [g, c]) {
-      expect(html).toContain('Not tracked');
-      expect(html).toContain('href="/integrations#trakyo"');
-      expect(html).toContain('Where leads land');
-      expect(html).toContain('Pages shipped');
-    }
-    expect(g).toContain('aria-label="Status of Automation starter kit"');
-  });
-
-  test('filtered empty offers Clear filter', () => {
-    const p = buildLeadMagnetsPage(liveRows, { filter: 'archived', mode: 'live', trakyoConfigured: false, trakyoSetupHref: '/x', now: NOW });
-    const html = render(createElement(LeadMagnetsG, { page: p }));
-    expect(html).toContain('No archived pages.');
-    expect(html).toContain('Clear filter');
-  });
-});
-
-describe('wiring', () => {
-  test('both routes fork on treeFor and are G_READY with their tree files listed', () => {
-    expect(read('app/clients/page.tsx')).toMatch(/const tree = treeFor\(getAppearance\(\), '\/clients'\);[\s\S]*tree === 'glados'[\s\S]*tree === 'legacy'/);
-    expect(read('app/lead-magnets/page.tsx')).toMatch(/const tree = treeFor\(getAppearance\(\), '\/lead-magnets'\);[\s\S]*tree === 'glados'[\s\S]*tree === 'legacy'/);
-    for (const r of ['/clients', '/lead-magnets']) {
-      expect(G_READY).toContain(r);
-      expect(G_TREE_FILES[r]?.length).toBeGreaterThan(0);
-    }
-  });
-
-  test('no raw hex in the new trees, the Classic kit or the fo/clients CSS block', () => {
-    for (const f of ['components/clients/ClientsG.tsx', 'components/clients/ClientsClassic.tsx', 'components/lead-magnets/LeadMagnetsG.tsx', 'components/lead-magnets/LeadMagnetsClassic.tsx', 'components/fo-classic/kit.tsx']) {
-      expect(read(f), f).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
-    }
-    const css = read('app/globals.css');
-    const block = css.slice(css.indexOf('/* ── fo/clients'), css.indexOf('/* ── end fo/clients ── */'));
-    expect(block.length).toBeGreaterThan(100);
-    expect(block).not.toMatch(/#[0-9a-fA-F]{3,8}\b|rgba?\(/);
-  });
-});

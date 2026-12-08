@@ -32,7 +32,6 @@ const SCANNED = [
   'components/Sidebar.tsx',
   'components/Topbar.tsx',
   'components/CommandPalette.tsx',
-  'components/ConductorPanel.tsx',
   'components/ui/Toast.tsx',
 ];
 
@@ -78,9 +77,9 @@ describe('the Style option reads BRAND.name (AC00.6)', () => {
   });
 
   for (const ui of ['glados', 'classic'] as const) {
-    it(`client build (GLADOS_BRAND unset), Style = ${ui}: "FounderOS", never "GladOS"`, async () => {
+    it(`client build (GLADOS_BRAND unset), Style = ${ui}: "CRM agence", never "GladOS"`, async () => {
       const html = await renderPicker(undefined, ui);
-      expect(html).toMatch(/role="radio"[^>]*>FounderOS</);
+      expect(html).toMatch(/role="radio"[^>]*>CRM agence</);
       expect(html).not.toMatch(/GladOS/);
     });
 
@@ -102,14 +101,14 @@ describe('/setup on the client build has no "GladOS" text node (AC00.6)', () => 
     vi.resetModules();
   });
 
-  it('renders Appearance first with a FounderOS style option', async () => {
+  it('renders Appearance first with a CRM agence style option', async () => {
     vi.resetModules();
     vi.stubEnv('GLADOS_BRAND', '');
     const { default: Page } = await import('@/app/setup/page');
     const html = renderWithRouter((await Page()) as ReactElement);
     const text = html.replace(/<[^>]+>/g, '\n');
     expect(text).not.toMatch(/GladOS/);
-    expect(html).toContain('>FounderOS<');
+    expect(html).toContain('>CRM agence<');
     // S05 F05.90: Appearance is the first section heading on the page.
     const firstSection = html.indexOf('Appearance');
     for (const later of ['Bring-up', 'Recording', 'Security']) {

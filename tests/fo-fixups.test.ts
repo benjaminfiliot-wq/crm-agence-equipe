@@ -102,13 +102,6 @@ describe('/tasks?task=<id> (Home Needs you, the composer)', () => {
     expect(html).not.toContain('data-task-focus');
   }, 30_000);
 
-  test('every task link (Needs you, Done today, the composer API and its toast) uses taskHref', () => {
-    expect(read('app/api/interject/route.ts')).toContain('href: taskHref(id)');
-    expect(read('app/api/interject/route.ts')).not.toContain('`/tasks?task=');
-    const i = read('components/home/Interject.tsx');
-    expect(i).toMatch(/link: \{ label: 'Open', href: body\.href \?\? taskHref\(id\) \}/);
-    expect(read('components/ui/Toast.tsx')).toContain('t.link.href');
-  });
 });
 
 // ── 3: the WhatsApp chat list behind the SWR cache ──────────────────────
@@ -298,16 +291,6 @@ describe('390 overflow', () => {
 // ── 9: Lab audit leftovers ────────────────────────────────────────────────
 
 describe('Lab audit leftovers (Creatorverse lane)', () => {
-  test('Today graph cards: the graphs, caption link and action carry a kit identity (g-audit --controls /lab)', () => {
-    const g = read('components/lab/v2/shared/HeroGraphs.tsx');
-    expect(g).toMatch(/className="lab2-graph lab2-graph-net"\s+tabIndex=\{0\}\s+role="application"\s+\{\.\.\.kit\('LabGraph'\)\}/);
-    expect(g).toMatch(/className="lab2-graph lab2-graph-chart"\s+tabIndex=\{0\}\s+role="application"\s+\{\.\.\.kit\('LabGraph'\)\}/);
-    expect(g).toContain("import { useKitMark } from './kitMark';");
-    const n = read('components/lab/v2/shared/NarrativeCard.tsx');
-    expect(n).toContain('<Link data-g="LabLink" href={p.href as string} scroll={false} className="lab2-narr-caplink"');
-    expect(n).toContain('<Link data-g="LabLink" href={p.action.href} scroll={false} className="lab2-narr-action"');
-    expect(n).toContain('<button data-g="LabButton" type="button" className="lab2-narr-action"');
-  });
 
   test('reduced transparency: base and strong glass go solid whatever style tokens are in force (/lab/ledger)', () => {
     expect(read('app/globals.css')).toContain(
@@ -315,13 +298,6 @@ describe('Lab audit leftovers (Creatorverse lane)', () => {
     );
   });
 
-  test('lab-contrast judges rendered text only; the radar step opens Watching so its rows are judged', () => {
-    expect(read('scripts/g-audit/_lab.mjs')).toMatch(/const unrendered = \(el\) => typeof el\.checkVisibility === 'function' && !el\.checkVisibility\(\);/);
-    expect(read('scripts/g-audit/_lab.mjs')).toContain('clipped(el) || unrendered(el)');
-    expect(read('scripts/g-audit/lab.mjs')).toContain("step('watching open'");
-    // a corner under the fixed Wizard launcher is covered, judged on another scroll step
-    expect(read('scripts/g-audit/_lab.mjs')).toContain('const xs = [r.left + 2, r.left + r.width / 2, r.right - 2]');
-  });
 });
 
 // ── 2: /agents?dept=<id|slug|name> ───────────────────────────────────────

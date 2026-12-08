@@ -14,6 +14,7 @@ import { renderWithRouter } from './helpers/render-client';
 
 const root = mkdtempSync(path.join(tmpdir(), 'founderos-demo-'));
 let cwd: ReturnType<typeof vi.spyOn>;
+const opened = new Set<{ close(): void }>();
 
 beforeAll(() => {
   cwd = vi.spyOn(process, 'cwd').mockReturnValue(root);
@@ -21,6 +22,7 @@ beforeAll(() => {
   vi.stubEnv('GLADOS_DEFAULT_MODE', 'demo');
 });
 afterAll(() => {
+  for (const db of opened) db.close();
   cwd.mockRestore();
   vi.unstubAllEnvs();
   fs.rmSync(root, { recursive: true, force: true });
@@ -54,14 +56,18 @@ describe('the demo company', () => {
     const { shiftCompanyDates } = await import('@/lib/demo/store');
     const out = shiftCompanyDates({ at: '2026-10-01T09:30:00.000Z', day: '2026-10-01', quarter: '2026-Q4', n: 3, list: ['2026-09-30'] }, 5);
     expect(out).toEqual({ at: '2026-10-06T09:30:00.000Z', day: '2026-10-06', quarter: '2026-Q4', n: 3, list: ['2026-10-05'] });
-  });
+  }, 20_000);
 
   test('builds the whole store on first use: database, files and the Optimal Engine', async () => {
     const { ensureDemoStore, demoStoreStale } = await import('@/lib/demo/store');
+    // A recent FounderOS seed from before the team variant is not an agency demo.
+    const dir = path.join(root, 'demo-data');
+    fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(path.join(dir, '.demo-seeded-at'), String(Date.now()));
+    fs.writeFileSync(path.join(dir, 'glados.db'), 'ancien jeu de démo');
     expect(demoStoreStale()).toBe(true);
     ensureDemoStore();
     expect(demoStoreStale()).toBe(false);
-    const dir = path.join(root, 'demo-data');
     for (const f of ['glados.db', 'adpilot-campaigns.json', 'drift.json', 'wizard/projects.json', 'bdpilot/state.json', 'bin/gbrain']) {
       expect(fs.existsSync(path.join(dir, f)), f).toBe(true);
     }
@@ -70,6 +76,9 @@ describe('the demo company', () => {
 
     const { getDb } = await import('@/lib/data');
     const db = getDb();
+    opened.add(db);
+    expect(db.agence.entreprises.all()).toHaveLength(20);
+    expect(db.agence.contacts.all().every((c) => c.demo)).toBe(true);
     const names = db.agents.all().map((a) => a.name);
     expect(names).toEqual(expect.arrayContaining(['Atlas', 'Vera', 'Quill', 'Conductor']));
     expect(db.agentTasks.all().length).toBeGreaterThan(10);
@@ -87,6 +96,26 @@ describe('the demo company', () => {
     const day = 86_400_000;
     expect(Date.now() - Date.parse(newest(db.agentTasks.all().map((t) => t.updatedAt)))).toBeLessThan(4 * day);
     expect(Date.now() - Date.parse(db.agentRuns.latest()!.startedAt)).toBeLessThan(4 * day);
+  });
+
+  test('changing mode in the same process never crosses the two SQLite stores', async () => {
+    const { getDb } = await import('@/lib/data');
+    const { invalidateModeCache } = await import('@/lib/paths');
+    const mode = path.join(root, '.glados-mode');
+    const demo = getDb();
+    opened.add(demo);
+    fs.writeFileSync(mode, 'real\n');
+    invalidateModeCache();
+    try {
+      const real = getDb();
+      opened.add(real);
+      expect(real.agence.entreprises.all()).toEqual([]);
+    } finally {
+      fs.rmSync(mode);
+      invalidateModeCache();
+    }
+    expect(getDb()).toBe(demo);
+    expect(demo.agence.entreprises.all()).toHaveLength(20);
   });
 });
 
@@ -106,18 +135,5 @@ describe("FounderOS's own screens", () => {
     fetchSpy.mockRestore();
   });
 
-  test('/agents renders the board with the roster and its lanes', async () => {
-    const { default: AgentsPage } = await import('@/app/agents/page');
-    const html = renderWithRouter((await AgentsPage()) as ReactElement);
-    expect(html).toContain('Real Agents');
-    expect(html).toContain('Atlas');
-  }, 30_000);
 
-  test('/social renders the demo audience with a status pill from the connector', async () => {
-    const { default: SocialPage } = await import('@/app/social/page');
-    const html = renderWithRouter((await SocialPage()) as ReactElement);
-    expect(html).toContain('Social');
-    expect(html).toMatch(/48,210|48\.2K/);
-    expect(html).not.toContain('Zernio not configured');
-  }, 30_000);
 });

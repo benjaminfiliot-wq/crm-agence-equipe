@@ -9,16 +9,14 @@ describe('screenTitleFor', () => {
   test('maps known routes to their nav labels, query strings included', () => {
     expect(screenTitleFor('/funnel')).toBe('Funnel');
     expect(screenTitleFor('/funnel?venture=acme&stage=nurtured')).toBe('Funnel');
-    expect(screenTitleFor('/')).toBe('Home');
-    expect(screenTitleFor('/brain')).toBe('Optimal Engine');
+    expect(screenTitleFor('/')).toBe("Aujourd'hui");
+    expect(screenTitleFor('/rdv')).toBe('Rendez-vous');
   });
 
   test('nav relabels and palette-only views read their own names (S12 FR-9, FR-13, AC12.13)', () => {
-    expect(screenTitleFor('/database')).toBe('Brain Files');
-    expect(screenTitleFor('/org')).toBe('Org Chart');
-    expect(screenTitleFor('/social/beehiiv')).toBe('Social');
-    expect(screenTitleFor('/agents/setup/crm-pulse')).toBe('Agents');
-    expect(screenTitleFor('/creative-engine?engine=runs')).toBe('Creative Engine');
+    expect(screenTitleFor('/database')).toBe('/database');
+    expect(screenTitleFor('/social/beehiiv')).toBe('/social/beehiiv');
+    expect(screenTitleFor('/contacts/fiche?mode=demo')).toBe('Contacts');
   });
 
   test('unknown paths fall back to the raw path', () => {

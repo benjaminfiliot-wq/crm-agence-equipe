@@ -12,7 +12,6 @@ import {
   DECAY_DAYS,
   FUNNEL_STAGES,
 } from '@/lib/funnel';
-import { orbitSpread } from '@/lib/funnel-viz';
 import {
   FunnelJourneySchema,
   FunnelSummarySchema,
@@ -465,17 +464,3 @@ describe('attentionQueue — what to act on today (AC55)', () => {
   });
 });
 
-describe('orbitSpread — crowded hubs breathe wider', () => {
-  test('a dozen leads keep the tight constellation, a live pipeline spreads', () => {
-    expect(orbitSpread(1)).toBe(1);
-    expect(orbitSpread(12)).toBe(1);
-    const crowd = orbitSpread(105);
-    expect(crowd).toBeGreaterThan(1.5);
-    expect(crowd).toBeLessThanOrEqual(2.4);
-    // monotonic and capped
-    expect(orbitSpread(50)).toBeLessThan(crowd);
-    expect(orbitSpread(1000)).toBe(2.4);
-    // safe on empty clusters
-    expect(orbitSpread(0)).toBe(1);
-  });
-});

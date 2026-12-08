@@ -63,12 +63,6 @@ beforeEach(() => {
   appearance = 'glados.ice.dark';
 });
 
-async function renderHome(cookie: string): Promise<string> {
-  appearance = cookie;
-  // app/page.tsx renders <Home6Console />, an async server component: invoke it directly
-  const { Home6Console } = await import('@/components/Home6Console');
-  return renderWithRouter((await Home6Console()) as ReactElement);
-}
 
 async function seedTasks() {
   const { getDb } = await import('@/lib/data');
@@ -84,64 +78,6 @@ async function seedTasks() {
 
 /* ── F1: G-Brain health leaves Home ─────────────────────────────────── */
 
-describe('F1: no G-Brain health on Home (H-1, H-2, AC-4)', () => {
-  test('neither tree reads the doctor or shows a health score (source)', () => {
-    const G = read('components/home/HomeG.tsx');
-    const C = read('components/Home6Console.tsx');
-    for (const src of [G, C]) {
-      expect(src).not.toMatch(/\.overview\(\)/);
-      expect(src).not.toMatch(/healthScore|doctor\.connected|G-Brain doctor/);
-      expect(src).not.toMatch(/>\s*G-Brain health\s*</);
-      expect(src).toContain('title="Overall status from failed runs and connectors"');
-    }
-    expect(G).not.toContain('function SystemCard');
-    expect(C).toContain('createGBrainProvider().localStats()');
-    // the page count stays: it is a count, not health
-    expect(G).toContain('label="brain pages"');
-  });
-
-  test.each([
-    ['GladOS', 'glados.ice.dark'],
-    ['Classic', 'classic.ice.dark'],
-    ['Legacy (Classic tree under the skin)', 'legacy.mono.dark'],
-  ])('%s Home renders no "G-Brain health" and no "doctor" (H-1)', async (_name, cookie) => {
-    const html = await renderHome(cookie);
-    expect(html).not.toMatch(/G-Brain health/i);
-    expect(html).not.toMatch(/doctor/i);
-    expect(html).toContain('Overall status from failed runs and connectors');
-  }, 30_000);
-
-  test('Home never runs the gbrain CLI, even with every cache off (H-2)', async () => {
-    // BRAIN_PROVIDER=stub keeps the gbrain connector off the CLI; the old Home called
-    // createGBrainProvider().overview() directly, which spawned `gbrain doctor` regardless
-    for (const cookie of ['glados.ice.dark', 'classic.ice.dark']) {
-      spawned.length = 0;
-      await renderHome(cookie);
-      expect(spawned.filter((c) => c.includes('gbrain')), cookie).toEqual([]);
-    }
-  }, 30_000);
-
-  test('a Home render starts no subprocess with the shared reads warm (H-2)', async () => {
-    // As served: lib/swr.ts on (it is off under vitest), the connector board warmed as at boot,
-    // every cached G-Brain read dropped (a doctor from Home would have to spawn now), and a home
-    // directory with no WhatsApp desktop store (its feed read is a child process, not Home's own)
-    vi.stubEnv('VITEST', 'false');
-    vi.stubEnv('HOME', root);
-    try {
-      const { allConnectorStatuses } = await import('@/lib/connectors');
-      const { invalidateSwr } = await import('@/lib/swr');
-      await allConnectorStatuses();
-      invalidateSwr('brain:');
-      for (const cookie of ['glados.ice.dark', 'classic.ice.dark']) {
-        spawned.length = 0;
-        await renderHome(cookie);
-        expect(spawned, cookie).toEqual([]);
-      }
-    } finally {
-      vi.unstubAllEnvs();
-    }
-  }, 30_000);
-});
 
 /* ── F2: Interject, Needs you, Done today ───────────────────────────── */
 
@@ -186,53 +122,6 @@ describe('F2 data: needsYou and doneToday', () => {
   });
 });
 
-describe('F2 on Home: both trees', () => {
-  test.each([
-    ['GladOS', 'glados.ice.dark'],
-    ['Classic', 'classic.ice.dark'],
-  ])('%s: empty states say what will appear', async (_n, cookie) => {
-    const html = await renderHome(cookie);
-    expect(html).toContain('data-interject');
-    expect(html).toContain('Tell an agent, add a task or note');
-    expect(html).toContain('Nothing waiting on you.');
-    expect(html).toContain('Nothing finished yet today.');
-  }, 30_000);
-
-  test.each([
-    ['GladOS', 'glados.ice.dark'],
-    ['Classic', 'classic.ice.dark'],
-  ])('%s: Needs you lists the blocked tasks, each linking to the board; Done today counts', async (_n, cookie) => {
-    await seedTasks();
-    const html = await renderHome(cookie);
-    const needs = html.slice(html.indexOf('data-home-needs'), html.indexOf('data-home-done'));
-    expect(needs).toContain('Approve the send batch');
-    expect(needs).toContain('Sign off the retention answer');
-    expect(needs).not.toContain('An open task');
-    expect(needs).toContain('href="/tasks?task=hs-blocked-1"');
-    expect(needs.indexOf('Approve the send batch')).toBeLessThan(needs.indexOf('Sign off the retention answer'));
-    const done = html.slice(html.indexOf('data-home-done'));
-    expect(done).toContain('Filed the invoice');
-    expect(done).toContain('1 task since midnight');
-  }, 30_000);
-
-  test('GladOS: the composer sits under the heroes and the stats, before the chart (wireframe)', () => {
-    const G = read('components/home/HomeG.tsx');
-    const at = (s: string) => G.indexOf(s);
-    expect(at('<Stats stats={data.stats} />')).toBeLessThan(at('<InterjectG />'));
-    expect(at('<InterjectG />')).toBeLessThan(at('<NeedsYouCard'));
-    expect(at('<DoneTodayCard')).toBeLessThan(at('<ActivityCard'));
-    expect(read('components/home/Interject.tsx')).toContain('<GAsk');
-    expect(read('components/home/Interject.tsx')).toContain('INTERJECT_UNDO_MS');
-  });
-
-  test('Classic: Needs you and Done today take the health tile\'s slot in the right rail', () => {
-    const C = read('components/Home6Console.tsx');
-    const rail = C.slice(C.indexOf('h6-col h6-col-right'));
-    expect(rail.indexOf('<NeedsYouCard')).toBeGreaterThan(-1);
-    expect(rail.indexOf('<DoneTodayCard')).toBeGreaterThan(rail.indexOf('<NeedsYouCard'));
-    expect(C).toContain('<InterjectClassic />');
-  });
-});
 
 describe('F2 interject: each intent lands in its store, Undo removes (H-3, H-4)', () => {
   const req = (method: string, body: unknown) => new Request('http://localhost/api/interject', { method, headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
@@ -326,46 +215,3 @@ describe('F11: search and filter the catalogue', () => {
 
 /* ── F12: content crew card on /social ──────────────────────────────── */
 
-describe('F12: the content crew card', () => {
-  test('Growth agents, runs in 30 days, the busiest and the last post age', async () => {
-    const { contentCrew, lastPostAt, growthDepartment, postAgeText, CREW_HREF } = await import('@/lib/social-crew');
-    const now = new Date('2026-10-12T15:00:00Z');
-    const departments = [
-      { id: 'dept-sales', name: 'Sales', slug: 'sales', tagline: '', color: 'x', order: 1 },
-      { id: 'dept-marketing-growth', name: 'Marketing/Growth', slug: 'marketing-growth', tagline: '', color: 'x', order: 2 },
-    ];
-    expect(growthDepartment(departments)?.id).toBe('dept-marketing-growth');
-    const agent = (id: string, departmentId: string) => ({ id, name: id.toUpperCase(), departmentId, role: 'Writer', status: 'active' }) as never;
-    const run = (agentId: string, daysAgo: number, ok = true) => ({ id: `${agentId}-${daysAgo}`, agentId, startedAt: new Date(now.getTime() - daysAgo * 86_400_000).toISOString(), finishedAt: now.toISOString(), ok, summary: '' });
-    const runs: Record<string, ReturnType<typeof run>[]> = {
-      social: [run('social', 1), run('social', 2, false), run('social', 40)],
-      clipper: [run('clipper', 3), run('clipper', 4), run('clipper', 5)],
-      closer: [run('closer', 1)],
-    };
-    const crew = contentCrew({
-      departments,
-      agents: [agent('social', 'dept-marketing-growth'), agent('clipper', 'dept-marketing-growth'), agent('closer', 'dept-sales')],
-      runsByAgent: (id) => runs[id] ?? [],
-      lastPostAt: '2026-10-12T12:00:00Z',
-      now,
-    });
-    expect(crew.agents.map((a) => [a.id, a.runs, a.failed])).toEqual([['clipper', 3, 0], ['social', 2, 1]]);
-    expect(crew).toMatchObject({ runs: 5, failed: 1, lastPostAge: '3h', href: CREW_HREF });
-    expect(crew.busiest?.id).toBe('clipper');
-    expect(CREW_HREF).toBe('/agents?dept=growth');
-    expect(postAgeText(crew.lastPostAge)).toBe('3h ago');
-    expect(postAgeText(null)).toBe('No post on record');
-
-    const idle = contentCrew({ departments, agents: [agent('social', 'dept-marketing-growth')], runsByAgent: () => [], lastPostAt: null, now });
-    expect(idle.busiest).toBeNull();
-    expect(contentCrew({ departments: [], agents: [], runsByAgent: () => [], lastPostAt: null, now }).department).toBeNull();
-
-    expect(lastPostAt({ live: [{ publishedAt: null }, { publishedAt: '2026-10-11T08:00:00Z' }, { publishedAt: '2026-10-12T08:00:00Z' }] })).toBe('2026-10-12T08:00:00Z');
-    expect(lastPostAt({ days: [{ date: '2026-10-10', platforms: ['tiktok'] }, { date: '2026-10-11', platforms: [] }] })?.slice(0, 10)).toMatch(/2026-10-(09|10)/);
-    expect(lastPostAt({ local: [{ status: 'queued', createdAt: '2026-10-12T01:00:00Z', scheduledFor: null }] })).toBeNull();
-    // a future-dated entry never reads as "just now"
-    expect(lastPostAt({ live: [{ publishedAt: '2026-10-13T08:00:00Z' }, { publishedAt: '2026-10-12T08:00:00Z' }] }, now)).toBe('2026-10-12T08:00:00Z');
-  });
-
-  // The card rendered on GladOS's /social. FounderOS keeps its own /agents and /social (founderos/, tests/founderos-screens.test.ts).
-});

@@ -16,7 +16,6 @@ const SHELL: Record<string, string[]> = {
   'components/Sidebar.tsx': ['GSidebar', 'GSidebarItem'],
   'components/Topbar.tsx': ['GTopbar'],
   'components/CommandPalette.tsx': ['GPalette'],
-  'components/ConductorPanel.tsx': ['GWizardDock', 'GLauncher'],
 };
 
 describe('GladOS shell (S00 §5.5)', () => {
@@ -34,7 +33,7 @@ describe('GladOS shell (S00 §5.5)', () => {
 
   it('the root layout hands every shell piece the cookie style, so the first paint matches', () => {
     const src = read('app/layout.tsx');
-    for (const tag of ['<Sidebar ', '<Topbar ', '<CommandPalette ', '<ConductorPanel ']) {
+    for (const tag of ['<Sidebar ', '<Topbar ', '<CommandPalette ']) {
       const at = src.indexOf(tag);
       expect(at, tag).toBeGreaterThan(-1);
       expect(src.slice(at, src.indexOf('/>', at)), tag).toContain('ui={ui}');
@@ -45,15 +44,11 @@ describe('GladOS shell (S00 §5.5)', () => {
     // edge toggle, top bar search and Wizard buttons, dock actions, launcher: GButton; palette: GSearch + GRow; composer: GAsk + GChip
     expect(read('components/Sidebar.tsx')).toMatch(/<GButton[\s\S]*?className="os-side-toggle g-side-toggle"/);
     const top = read('components/Topbar.tsx');
-    expect(top.match(/<GButton/g)?.length).toBe(2);
+    expect(top.match(/<GButton/g)?.length).toBe(1);
     const pal = read('components/CommandPalette.tsx');
     expect(pal).toContain('<GSearch');
     expect(pal).toContain('<GRow');
     expect(pal).toContain('<GEmpty');
-    const dock = read('components/ConductorPanel.tsx');
-    expect(dock).toContain('<GAsk');
-    expect(dock).toContain('<GChip');
-    expect(dock).toMatch(/className=\{`g-launch/);
   });
 
   it('the 2b CSS block is tokens only: no literal colour, no mono', () => {

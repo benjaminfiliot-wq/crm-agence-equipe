@@ -94,7 +94,7 @@ describe('brand-deals snapshot', () => {
 
 describe('quote extraction', () => {
   const ours = (body: string) => ({ who: 'Operator', date: '1 May 2026 12:00', body });
-  const theirs = (body: string) => ({ who: 'Jane <jane@brand.com>', date: '1 May 2026 11:00', body });
+  const theirs = (body: string) => ({ who: 'Jane <jane@brand.example>', date: '1 May 2026 11:00', body });
 
   test('reads k-form anchors from our last money message, taking the max', () => {
     expect(
@@ -179,10 +179,10 @@ describe('counterparty merge', () => {
       },
     };
     const log =
-      '2026-08-18T10:00:00\tannounced r1 -> Jane <jane@brand.com>\n' +
+      '2026-08-18T10:00:00\tannounced r1 -> Jane <jane@brand.example>\n' +
       '2026-08-18T11:00:00\tsent r1\n' +
-      '2026-08-19T09:00:00\tannounced r2 -> Jane <jane@brand.com>\n';
-    const pendingList = 'r2\tJane <jane@brand.com>\tRe: collab\n\n1 draft(s).\n';
+      '2026-08-19T09:00:00\tannounced r2 -> Jane <jane@brand.example>\n';
+    const pendingList = 'r2\tJane <jane@brand.example>\tRe: collab\n\n1 draft(s).\n';
     const snap = assembleSnapshot(miniState as never, log, pendingList, { state: true, log: true, drafts: true });
     expect(snap.deals).toHaveLength(1);
     const d = snap.deals[0];

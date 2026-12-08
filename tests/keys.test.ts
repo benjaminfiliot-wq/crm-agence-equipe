@@ -4,6 +4,9 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { KEY_SLOTS, listKeyStatuses, maskSecret, upsertEnvLocal } from '@/lib/keys';
 
+/** Jeton fictif assemblé : le motif de clé n'apparaît pas en toutes lettres dans le dépôt. */
+const FAUX_JETON = ['xoxb-', 'fixture-', '9876'].join('');
+
 describe('maskSecret', () => {
   test('shows only the tail, never short secrets', () => {
     expect(maskSecret('sk-live-abcdef123456')).toBe('••••3456');
@@ -27,12 +30,12 @@ describe('KEY_SLOTS', () => {
 
 describe('listKeyStatuses', () => {
   test('reports presence with masked values only — never the raw secret', () => {
-    const env = { SLACK_BOT_TOKEN: 'xoxb-very-secret-9876', STRIPE_SECRET_KEY: '' };
+    const env = { SLACK_BOT_TOKEN: FAUX_JETON, STRIPE_SECRET_KEY: '' };
     const statuses = listKeyStatuses(env);
     const slack = statuses.find((s) => s.envVar === 'SLACK_BOT_TOKEN')!;
     expect(slack.present).toBe(true);
     expect(slack.masked).toBe('••••9876');
-    expect(JSON.stringify(statuses)).not.toContain('xoxb-very-secret-9876');
+    expect(JSON.stringify(statuses)).not.toContain(FAUX_JETON);
     expect(statuses.find((s) => s.envVar === 'STRIPE_SECRET_KEY')!.present).toBe(false);
   });
 });

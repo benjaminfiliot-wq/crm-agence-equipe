@@ -28,11 +28,8 @@ beforeAll(() => {
 const PAGES = [
   { route: '/', load: () => import('@/app/page') },
   { route: '/funnel', load: () => import('@/app/funnel/page') },
-  { route: '/brand-deals', load: () => import('@/app/brand-deals/page') },
   { route: '/finances', load: () => import('@/app/finances/page') },
   { route: '/tasks', load: () => import('@/app/tasks/page') },
-  { route: '/roadmap', load: () => import('@/app/roadmap/page') },
-  { route: '/skills', load: () => import('@/app/skills/page') },
   { route: '/integrations', load: () => import('@/app/integrations/page') },
 ] as const;
 
@@ -47,11 +44,6 @@ describe('Legacy smoke: Both pages render under legacy · mono', () => {
     expect(getAppearance()).toMatchObject({ ui: 'legacy', theme: 'monolith', mode: 'dark' });
   });
 
-  test('/dev/l-kit renders the Legacy specimen', async () => {
-    const { default: Page } = await import('@/app/dev/l-kit/page');
-    const html = renderWithRouter(Page() as ReactElement);
-    expect(html).toContain('data-l="KitSpecimen"');
-  });
 
   test('/setup shows the Legacy picker: Style, Skin, Mode, no GladOS kit control', async () => {
     const { default: Page } = await import('@/app/setup/page');

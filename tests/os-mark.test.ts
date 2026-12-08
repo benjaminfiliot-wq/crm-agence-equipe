@@ -39,7 +39,7 @@ describe('branding', () => {
 describe('brand per deployment', () => {
   test('unset shows the client product; glados shows the operator\'s own', async () => {
     const { brandFor } = await import('@/lib/brand');
-    expect(brandFor(undefined).name).toBe('FounderOS');
+    expect(brandFor(undefined).name).toBe('CRM agence');
     expect(brandFor('').mark).toBe('/brand/founderos-mark.png');
     expect(brandFor(' GladOS ').name).toBe('GladOS');
     expect(brandFor('glados').mark).toBe('/brand/glados-mark.png');

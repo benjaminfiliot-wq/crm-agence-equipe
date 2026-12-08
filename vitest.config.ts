@@ -35,6 +35,10 @@ export default defineConfig({
       // during a test run: old dirs are read in place. Migration tests opt in
       // with their own temp dirs.
       CREATIVE_ENGINE_MIGRATE: '0',
+      // Hermetic accounts: the CRM's account store (lib/comptes.ts) must never be the
+      // operator's .crm-comptes/. Reading a missing file creates nothing; tests that
+      // create accounts point this at their own tmp path.
+      CRM_COMPTES_DB: path.resolve(__dirname, 'tests', '.crm-comptes.does-not-exist.db'),
     },
   },
 });

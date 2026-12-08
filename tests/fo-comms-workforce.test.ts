@@ -231,21 +231,6 @@ describe('F9 review and failover', () => {
     expect(spy.mock.calls[1][0].model).toBeUndefined();
   });
 
-  test('A-2 in the UI: both trees confirm before the PATCH, which always carries confirm: true', () => {
-    const hooks = read('components/agents-fo/hooks.ts');
-    expect(hooks).toMatch(/method: 'PATCH'[\s\S]{0,200}confirm: true/);
-    const g = read('components/agents-fo/AgentsFoG.tsx');
-    expect(g).toMatch(/<GDialog[\s\S]{0,300}fo\.switchTo\(choice\)/);
-    const c = read('components/agents-fo/AgentsFoClassic.tsx');
-    expect(c).toMatch(/role="alertdialog" aria-label="Confirm failover"[\s\S]{0,600}fo\.switchTo\(choice\)/);
-    // GladOS: a Review tab and the failover select in the sheet; Classic: Review tab and the select in the work panel
-    expect(read('components/agents/AgentsG.tsx')).toContain("value: 'review'");
-    expect(read('components/agents/AgentSheet.tsx')).toContain('<FailoverG');
-    expect(read('components/AgentWorkPanel.tsx')).toContain('<FailoverClassic');
-    // a rejection needs a reason in both trees
-    expect(g).toContain("confirmDisabledReason={reason.trim() ? undefined");
-    expect(c).toContain('disabled={!reason.trim()');
-  });
 });
 
 // ── House rules on this lane's files ─────────────────────────────────────
@@ -256,7 +241,6 @@ describe('house rules', () => {
     'components/comms-fo/CommsFoClassic.tsx',
     'components/comms-fo/hooks.ts',
     'components/agents-fo/AgentsFoG.tsx',
-    'components/agents-fo/AgentsFoClassic.tsx',
     'lib/comms-extras.ts',
     'lib/agent-review.ts',
   ];
@@ -271,10 +255,4 @@ describe('house rules', () => {
     }
   });
 
-  test('every new GladOS piece uses kit primitives; Classic pieces use os tokens (Legacy remaps them)', () => {
-    const g = read('components/comms-fo/CommsFoG.tsx') + read('components/agents-fo/AgentsFoG.tsx');
-    expect(g).not.toMatch(/className="[^"]*\b(bg|text|border)-os-/);
-    const c = read('components/comms-fo/CommsFoClassic.tsx') + read('components/agents-fo/AgentsFoClassic.tsx');
-    expect(c).not.toMatch(/from '@\/components\/g'/);
-  });
 });

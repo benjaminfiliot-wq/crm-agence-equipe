@@ -38,58 +38,43 @@ type PageEntry = {
   /** client components use hooks and cannot be invoked as plain functions —
       still covered here so the "no page escapes" net stays complete */
   clientOnly?: boolean;
+  /** Authorized pages that deliberately redirect when called without their record/session. */
+  throws?: string;
 };
 
 // Every app/**/page.tsx, with the props each needs to be invoked.
 const PAGES: PageEntry[] = [
+  { file: 'compte/mot-de-passe/page.tsx', load: () => import('@/app/compte/mot-de-passe/page'), throws: 'NEXT_REDIRECT' },
+  { file: 'connaissances/page.tsx', load: () => import('@/app/connaissances/page') },
+  { file: 'contacts/[id]/page.tsx', load: () => import('@/app/contacts/[id]/page'), props: { params: { id: 'absent' } }, throws: 'NEXT_NOT_FOUND' },
+  { file: 'contacts/page.tsx', load: () => import('@/app/contacts/page'), props: {} },
+  { file: 'entreprises/page.tsx', load: () => import('@/app/entreprises/page'), props: {} },
+  { file: 'interdit/page.tsx', load: () => import('@/app/interdit/page'), props: {} },
+  { file: 'offres/page.tsx', load: () => import('@/app/offres/page') },
+  { file: 'opportunites/page.tsx', load: () => import('@/app/opportunites/page'), props: {} },
+  { file: 'projets/page.tsx', load: () => import('@/app/projets/page') },
+  { file: 'prospection/page.tsx', load: () => import('@/app/prospection/page'), props: {} },
+  { file: 'rdv/page.tsx', load: () => import('@/app/rdv/page'), props: {} },
+  { file: 'appels/page.tsx', load: () => import('@/app/appels/page'), props: {} },
+  { file: 'journal/page.tsx', load: () => import('@/app/journal/page'), props: {} },
+  { file: 'equipe/page.tsx', load: () => import('@/app/equipe/page') },
   { file: 'page.tsx', load: () => import('@/app/page') },
-  { file: 'brand-deals/page.tsx', load: () => import('@/app/brand-deals/page') },
   // fo/clients (founderos-ui pages/clients.md, lead-magnets.md)
   { file: 'clients/page.tsx', load: () => import('@/app/clients/page'), props: { searchParams: {} } },
-  { file: 'lead-magnets/page.tsx', load: () => import('@/app/lead-magnets/page'), props: { searchParams: {} } },
-  { file: 'agents/setup/[id]/page.tsx', load: () => import('@/app/agents/setup/[id]/page'), props: { params: { id: 'crm-pulse' } } },
   { file: 'setup/page.tsx', load: () => import('@/app/setup/page') },
   { file: 'database/page.tsx', load: () => import('@/app/database/page') },
-  { file: 'compute/page.tsx', load: () => import('@/app/compute/page') },
-  { file: 'usage/page.tsx', load: () => import('@/app/usage/page'), props: { searchParams: {} } },
   { file: 'login/page.tsx', load: () => import('@/app/login/page'), clientOnly: true },
-  { file: 'social/page.tsx', load: () => import('@/app/social/page') },
-  { file: 'social/[platform]/page.tsx', load: () => import('@/app/social/[platform]/page'), props: { params: { platform: 'instagram' } } },
-  { file: 'social/beehiiv/page.tsx', load: () => import('@/app/social/beehiiv/page') },
-  { file: 'adpilot/page.tsx', load: () => import('@/app/adpilot/page'), props: { searchParams: {} } },
-  { file: 'creative-engine/page.tsx', load: () => import('@/app/creative-engine/page'), props: { searchParams: {} } },
-  { file: 'blueprint/page.tsx', load: () => import('@/app/blueprint/page') },
-  { file: 'wizard/page.tsx', load: () => import('@/app/wizard/page') },
-  { file: 'chats/page.tsx', load: () => import('@/app/chats/page'), props: { searchParams: {} } },
-  { file: 'agents/page.tsx', load: () => import('@/app/agents/page') },
   { file: 'tasks/page.tsx', load: () => import('@/app/tasks/page') },
-  { file: 'skills/page.tsx', load: () => import('@/app/skills/page') },
-  { file: 'org/page.tsx', load: () => import('@/app/org/page'), props: { searchParams: {} } },
   { file: 'brain/page.tsx', load: () => import('@/app/brain/page') },
   { file: 'knowledge/page.tsx', load: () => import('@/app/knowledge/page') },
-  { file: 'drift/page.tsx', load: () => import('@/app/drift/page') },
   { file: 'finances/page.tsx', load: () => import('@/app/finances/page') },
-  { file: 'trading/page.tsx', load: () => import('@/app/trading/page'), props: { searchParams: {} } },
   { file: 'funnel/page.tsx', load: () => import('@/app/funnel/page'), props: { searchParams: {} } },
   { file: 'inbox/page.tsx', load: () => import('@/app/inbox/page') },
-  { file: 'workflows/page.tsx', load: () => import('@/app/workflows/page') },
   { file: 'integrations/page.tsx', load: () => import('@/app/integrations/page') },
   { file: 'integrations/whatsapp/page.tsx', load: () => import('@/app/integrations/whatsapp/page') },
-  { file: 'roadmap/page.tsx', load: () => import('@/app/roadmap/page') },
-  { file: 'analytics/page.tsx', load: () => import('@/app/analytics/page') },
-  { file: 'lab/page.tsx', load: () => import('@/app/lab/page'), props: { searchParams: {} } },
   // Content Lab v2 route shells (S0); lane V replaces each with its page and keeps these entries.
-  { file: 'lab/radar/page.tsx', load: () => import('@/app/lab/radar/page'), props: { searchParams: {} } },
-  { file: 'lab/breakouts/page.tsx', load: () => import('@/app/lab/breakouts/page'), props: { searchParams: {} } },
-  { file: 'lab/playbook/page.tsx', load: () => import('@/app/lab/playbook/page'), props: { searchParams: {} } },
-  { file: 'lab/studio/page.tsx', load: () => import('@/app/lab/studio/page'), props: { searchParams: { sample: '1' } } },
-  { file: 'lab/ledger/page.tsx', load: () => import('@/app/lab/ledger/page'), props: { searchParams: {} } },
-  { file: 'lab/creatorverse/page.tsx', load: () => import('@/app/lab/creatorverse/page'), props: { searchParams: {} } },
   // Content Lab v2 frames gate (02 §16): standalone, no DB. Every state renders in tests/lab-frames-route.test.ts.
-  { file: 'lab-frames/[state]/page.tsx', load: () => import('@/app/lab-frames/[state]/page'), props: { params: { state: 'default' } } },
   // Dev-only G kit gallery (lane 1d); notFound() in production, out of the nav.
-  { file: 'dev/g-kit/page.tsx', load: () => import('@/app/dev/g-kit/page') },
-  { file: 'dev/l-kit/page.tsx', load: () => import('@/app/dev/l-kit/page') },
 ];
 
 function discoverPages(dir: string, base = ''): string[] {
@@ -106,9 +91,13 @@ describe('platform smoke — every page renders without throwing', () => {
   // 20s: pages that shell out to the gbrain CLI or distill the brain-store
   // (/, /brain) legitimately exceed vitest's 5s default under a loaded
   // parallel suite — this is a does-it-throw net, not a performance gate.
-  test.each(PAGES)('$file renders', async ({ load, props, clientOnly }) => {
+  test.each(PAGES)('$file responds', async ({ load, props, clientOnly, throws }) => {
     const mod = await load();
     const Page = mod.default;
+    if (throws) {
+      await expect(Promise.resolve().then(() => Page(props))).rejects.toThrow(throws);
+      return;
+    }
     if (clientOnly) {
       // module loads and exports a component; rendering needs a DOM
       expect(typeof Page).toBe('function');
@@ -125,89 +114,15 @@ describe('platform smoke — every page renders without throwing', () => {
     expect(covered).toEqual(discovered);
   });
 
-  // Content Lab v2 lane G (07 AC-07-57): Studio with a script sheet open and Ask with a query
-  test.each([
-    { name: 'lab/studio?script=', load: () => import('@/app/lab/studio/page'), props: { searchParams: { sample: '1', script: 'fx-script-1' } } },
-    { name: 'lab?ask=', load: () => import('@/app/lab/page'), props: { searchParams: { sample: '1', ask: 'results-first hooks that broke out' } } },
-  ])('$name renders', async ({ load, props }) => {
-    const Page = (await load()).default as (p: unknown) => unknown;
-    await expect(Promise.resolve(Page(props))).resolves.toBeTruthy();
-  }, 20_000);
 });
 
 /**
  * Content Lab v2 (01 AC-01-2): the six routes render to markup on the real empty install and on the
  * sample world, with a sheet open, so a throw in a page body or the frame fails here.
  */
-describe('Content Lab v2 routes render', () => {
-  const realError = console.error;
-  const spy = vi.spyOn(console, 'error').mockImplementation((...a: unknown[]) => { if (!String(a[0]).includes('useLayoutEffect does nothing on the server')) realError(...a); });
-  afterAll(() => spy.mockRestore());
-  const ROUTES = [
-    ['today', () => import('@/app/lab/page')],
-    ['radar', () => import('@/app/lab/radar/page')],
-    ['breakouts', () => import('@/app/lab/breakouts/page')],
-    ['playbook', () => import('@/app/lab/playbook/page')],
-    ['studio', () => import('@/app/lab/studio/page')],
-    ['ledger', () => import('@/app/lab/ledger/page')],
-    ['creatorverse', () => import('@/app/lab/creatorverse/page')],
-  ] as const;
-  test.each(ROUTES)('/lab %s: blank and sample', async (_id, load) => {
-    const { default: Page } = await load();
-    for (const searchParams of [{}, { sample: '1' }, { sample: '1', post: 'fx-p-0001' }]) {
-      const html = renderWithRouter((await Page({ searchParams })) as ReactElement);
-      expect(html).toContain('data-lab-root');
-      expect(html).toContain('Content Lab');
-    }
-  }, 60_000);
-});
 
 /**
  * Phase 4 (SPEC §10): the Creative Engine states the page-level net above
  * does not reach. Each renders to markup (client components included), so a
  * throw in the Dashboard body fails here, not only in a browser.
  */
-describe('Creative Engine states render', () => {
-  // Static markup skips layout effects by design; React's SSR warning about them is noise here.
-  const realError = console.error;
-  const spy = vi.spyOn(console, 'error').mockImplementation((...a: unknown[]) => { if (!String(a[0]).includes('useLayoutEffect does nothing on the server')) realError(...a); });
-  afterAll(() => spy.mockRestore());
-  const render = async (searchParams: Record<string, string>) => {
-    const { default: Page } = await import('@/app/creative-engine/page');
-    return renderToStaticMarkup((await Page({ searchParams })) as ReactElement);
-  };
-  const withEmptyStores = async <T,>(fn: () => Promise<T>): Promise<T> => {
-    const dir = mkdtempSync(path.join(tmpdir(), 'glados-smoke-ce-'));
-    const keys = ['CREATIVE_ENGINE_STORE_DIR', 'CREATIVE_ENGINE_ASSET_DIR', 'ADSCOUT_STORE_DIR'] as const;
-    const prev = keys.map((k) => process.env[k]);
-    process.env.CREATIVE_ENGINE_STORE_DIR = path.join(dir, 'creative-engine');
-    process.env.CREATIVE_ENGINE_ASSET_DIR = path.join(dir, 'assets');
-    process.env.ADSCOUT_STORE_DIR = path.join(dir, 'ad-intel');
-    try {
-      return await fn();
-    } finally {
-      keys.forEach((k, i) => (prev[i] === undefined ? delete process.env[k] : (process.env[k] = prev[i])));
-    }
-  };
-
-  test('empty campaigns: the pill reads New concept and nothing pretends to be loaded', async () => {
-    const html = await withEmptyStores(() => render({}));
-    expect(html).toContain('data-creative-engine');
-    expect(html).toContain('Creative engine');
-    expect(html).toContain('New concept');
-    expect(html).not.toContain('Sample data');
-  }, 20_000);
-
-  test('?sample=1: the badged fictional preview', async () => {
-    const html = await withEmptyStores(() => render({ sample: '1' }));
-    expect(html).toContain('Sample data');
-    expect(html).toContain('Lumen Desk');
-  }, 20_000);
-
-  test('/adpilot?ad= with an id that is nowhere still renders (the toast is client-side)', async () => {
-    const { default: Page } = await import('@/app/adpilot/page');
-    const html = await withEmptyStores(async () => renderToStaticMarkup(Page({ searchParams: { ad: 'not-stored' } }) as ReactElement));
-    // Classic renders the [data-adpilot] deck, the GladOS style its .ap-g page (lib/g-ready.ts)
-    expect(html).toMatch(/data-adpilot|class="g-page ap-g"/);
-  }, 20_000);
-});

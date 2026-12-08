@@ -14,7 +14,7 @@ describe('lastMessageFor', () => {
   test('matches by email against replyTo or sender, case-insensitive', () => {
     const items = [
       item({ replyTo: 'jordan.blake@example.com', ts: '2026-06-30T10:00:00Z' }),
-      item({ sender: 'someone@else.com', ts: '2026-07-01T10:00:00Z' }),
+      item({ sender: 'someone@else.example', ts: '2026-07-01T10:00:00Z' }),
     ];
     const hit = lastMessageFor({ name: 'Jordan Blake', email: 'jordan.blake@example.com' }, items);
     expect(hit?.replyTo).toBe('jordan.blake@example.com');

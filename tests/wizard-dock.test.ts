@@ -78,15 +78,4 @@ describe('openWizard (FR-GP2.1)', () => {
     openWizard({ text: 'status of brand deals', broadcast: true, source: 'test' });
     expect(seen).toEqual([{ text: 'status of brand deals', broadcast: true, source: 'test' }]);
   });
-  it('the dock listens for it, never sends on prefill, and resets the chip after a send', () => {
-    const src = read('components/ConductorPanel.tsx');
-    expect(src).toContain('window.addEventListener(WIZARD_OPEN_EVENT');
-    // the prefill handler only sets state and opens; send() is never called from it
-    const handler = src.slice(src.indexOf('const onWizard'), src.indexOf('window.addEventListener(WIZARD_OPEN_EVENT'));
-    expect(handler).not.toMatch(/send\(/);
-    expect(src).toMatch(/setBroadcast\(false\); \/\/ the chip resets after each send/);
-    expect(src).toContain('fetch(sendEndpoint(toAll)');
-    // both trees offer the chip (FR-GP2.4: the dock is shell, both styles)
-    expect(src.match(/Send to every agent\s*</g)?.length).toBe(2);
-  });
 });

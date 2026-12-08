@@ -9,19 +9,11 @@ import { treeFor } from '@/lib/appearance';
 import { invalidateModeCache } from '@/lib/paths';
 import { getDb } from '@/lib/data';
 import { sampleClients, sampleLeadMagnets, sampleTrading } from '@/lib/fo-sample';
-import { buildView, type TradingPayload } from '@/lib/trading-view';
-import { tradingModel } from '@/lib/trading-model';
 import { buildClientsView } from '@/lib/clients-view';
 import type { ClientsPayload } from '@/lib/clients-data';
-import { buildLeadMagnetsPage } from '@/lib/lead-magnets';
 import { resetUsageCache } from '@/lib/usage';
-import { buildUsagePayload } from '@/lib/usage-payload';
 import type { ConnectorStatus } from '@/lib/connectors/types';
-import { TradingLegacy, TradingLegacyError } from '@/components/trading/TradingLegacy';
-import { UsageLegacy } from '@/components/usage/UsageLegacy';
 import { ClientsLegacy } from '@/components/clients/ClientsLegacy';
-import { LeadMagnetsLegacy } from '@/components/lead-magnets/LeadMagnetsLegacy';
-import { ChatsLegacy } from '@/components/chats/ChatsLegacy';
 
 /**
  * Bennett Legacy trees for the five FounderOS pages (founderos-ui pages/*.md
@@ -51,139 +43,6 @@ function legacyClean(html: string, root: string) {
 
 beforeAll(() => {
   process.env.GLADOS_DB = path.join(mkdtempSync(path.join(tmpdir(), 'glados-legacy-pages-')), 'test.db');
-});
-
-// ── /trading ─────────────────────────────────────────────────────────────
-const status = (id: string, state: ConnectorStatus['state'], detail = ''): ConnectorStatus => ({ id, name: id, kind: 'payments', state, detail });
-const setup = { robinhood: '/integrations#robinhood', phantom: '/integrations#phantom' };
-const PUSH = '/api/trading/snapshot';
-
-function blankTrading(): TradingPayload {
-  return {
-    accounts: [], history: {}, positions: [], activity: [], analysis: null, openOrders: [], limits: null,
-    status: status('robinhood', 'not_configured'), phantomStatus: status('phantom', 'not_configured'), phantom: null,
-    view: buildView({ accounts: [], positions: [], activity: [], phantom: null, now: NOW.getTime() }),
-    mode: 'live', sample: false, at: NOW.toISOString(),
-  };
-}
-function liveTrading(opts: { limits?: boolean } = {}): TradingPayload {
-  const s = sampleTrading(NOW);
-  return {
-    ...s,
-    limits: opts.limits === false ? null : s.limits,
-    status: status('robinhood', 'connected'),
-    phantomStatus: status('phantom', 'connected'),
-    view: buildView({ accounts: s.accounts, positions: s.positions, activity: s.activity, phantom: s.phantom, now: NOW.getTime() }),
-    mode: 'live', sample: false, at: NOW.toISOString(),
-  };
-}
-const trading = (p: TradingPayload) => render(createElement(TradingLegacy, { model: tradingModel(p, { brandName: 'GladOS', now: NOW.getTime() }), pushPath: PUSH, setup }));
-
-describe('/trading Legacy tree', () => {
-  test('blank install: Not configured with both Set up links, the push URL, no numbers, no Sample chip', () => {
-    const html = trading(blankTrading());
-    legacyClean(html, 'TradingLegacy');
-    expect(html).toContain('Not configured');
-    expect(html).toContain('href="/integrations#robinhood"');
-    expect(html).toContain('href="/integrations#phantom"');
-    expect(html).toContain('Connect the Markets agent feed. Its first push fills this page.');
-    expect(html).toContain(PUSH);
-    expect(html).not.toMatch(/\$\d/);
-    expect(html).not.toContain('data-sample-badge');
-  });
-
-  test('live: FO cards in FO order, the slab title, no Sample chip', () => {
-    const html = trading(liveTrading());
-    legacyClean(html, 'TradingLegacy');
-    expect(html).toContain('// Markets · Robinhood + Phantom · agent-fed');
-    const order = ['Agent · the sleeve', 'Accounts', 'Agent · reasoning', 'Positions', 'Agent · next move', 'Open orders', 'Trade log', 'Agent limits'].map((t) => html.indexOf(t));
-    expect(order.every((i) => i > -1)).toBe(true);
-    expect([...order].sort((a, b) => a - b)).toEqual(order);
-    for (const part of ['SlabTitle', 'SlabCard', 'BigStat', 'MeterStack', 'DotMatrix', 'InsightCard', 'ValueLine', 'Switch']) expect(html).toContain(`data-l="${part}"`);
-    expect(html).toContain('SOFI');
-    expect(html).not.toContain('data-sample-badge');
-  });
-
-  test('sample and filming: the SAMPLE chip and read-only limits', () => {
-    const p = liveTrading();
-    p.sample = true;
-    p.mode = 'filming';
-    const html = trading(p);
-    legacyClean(html, 'TradingLegacy');
-    expect(html).toContain('data-sample-badge');
-    expect(html).toContain('Sample data: limits are read only here');
-  });
-
-  test('empty feed says so plainly in every card', () => {
-    const p = liveTrading();
-    Object.assign(p, { positions: [], activity: [], analysis: null, openOrders: [] });
-    p.view = buildView({ accounts: p.accounts, positions: [], activity: [], phantom: p.phantom, now: NOW.getTime() });
-    const html = trading(p);
-    for (const t of ['No open positions.', 'No trades yet.', 'No analysis pushed yet.', 'No live orders at the broker.']) expect(html).toContain(t);
-  });
-
-  test('no limits saved keeps autopilot locked behind a reason', () => {
-    const html = trading(liveTrading({ limits: false }));
-    expect(html).toContain('No limits saved');
-    expect(html).toContain('Save limits first');
-  });
-
-  test('store error: the page says so, with Retry', () => {
-    const html = render(createElement(TradingLegacyError, { message: 'SQLITE_CANTOPEN' }));
-    legacyClean(html, 'TradingLegacy');
-    expect(html).toContain('The trading store is not reachable.');
-    expect(html).toContain('Retry');
-  });
-});
-
-// ── /usage ───────────────────────────────────────────────────────────────
-describe('/usage Legacy tree', () => {
-  afterEach(() => {
-    vi.unstubAllEnvs();
-    resetUsageCache();
-  });
-  const empty = () => {
-    const root = mkdtempSync(path.join(tmpdir(), 'glados-legacy-usage-'));
-    vi.stubEnv('CLAUDE_PROJECTS_DIR', path.join(root, 'none-claude'));
-    vi.stubEnv('CODEX_SESSIONS_DIR', path.join(root, 'none-codex'));
-    vi.stubEnv('OLLAMA_HOST', 'http://127.0.0.1:9');
-    vi.stubEnv('DEMO_MODE', '0');
-  };
-  const usage = async (url: string, sample: boolean) => {
-    const p = await buildUsagePayload({ url, now: NOW });
-    return render(createElement(UsageLegacy, { initial: p, initialNow: NOW.getTime(), sample }));
-  };
-
-  test('blank install: Not configured with the Set up link and what was checked, never a zero', async () => {
-    empty();
-    const html = await usage('http://localhost/usage', false);
-    legacyClean(html, 'UsageLegacy');
-    expect(html).toContain('Not configured');
-    expect(html).toMatch(/href="\/integrations[^"]*"/);
-    expect(html).toContain('Sources checked');
-    expect(html).toContain('/api/usage/push');
-    expect(html).not.toContain('data-sample-badge');
-  });
-
-  test('sample: FO cards, the SAMPLE chip, an unreported plan says Not reported, no gauge without a provider', async () => {
-    empty();
-    const html = await usage('http://localhost/usage?sample=1', true);
-    legacyClean(html, 'UsageLegacy');
-    expect(html).toContain('// Token burn · one plan per provider');
-    for (const t of ['Token Burn', 'Burn Volume', 'Burn by Model', 'Plan Limits', 'Top burner', 'Raw reading']) expect(html).toContain(t);
-    for (const part of ['StepLine', 'MeterStack', 'InsightCard']) expect(html).toContain(`data-l="${part}"`);
-    expect(html).toContain('data-sample-badge');
-    expect(html).toContain('Not reported');
-    expect(html).toContain('No provider reported an official gauge.');
-  });
-
-  test('demo mode: Usage is the sample, with the SAMPLE chip', async () => {
-    vi.stubEnv('DEMO_MODE', '1');
-    const html = await usage('http://localhost/usage', false);
-    legacyClean(html, 'UsageLegacy');
-    expect(html).not.toContain('Usage is not available on this instance.');
-    expect(html).toContain('data-sample-badge');
-  });
 });
 
 // ── /clients ─────────────────────────────────────────────────────────────
@@ -235,108 +94,11 @@ describe('/clients Legacy tree', () => {
   });
 });
 
-// ── /lead-magnets ────────────────────────────────────────────────────────
-describe('/lead-magnets Legacy tree', () => {
-  const opts = { trakyoConfigured: false, trakyoSetupHref: '/integrations#trakyo', now: NOW };
-  const liveRows = sampleLeadMagnets(NOW).map((m) => ({ ...m, id: m.id.replace('sample-', 'lm-') }));
-  const lm = (rows: Parameters<typeof buildLeadMagnetsPage>[0], over: Partial<Parameters<typeof buildLeadMagnetsPage>[1]> = {}) =>
-    render(createElement(LeadMagnetsLegacy, { page: buildLeadMagnetsPage(rows, { filter: null, mode: 'live', ...opts, ...over }) }));
 
-  test('fresh install: the empty line, Register, Trakyo Set up, no Sample chip', () => {
-    const html = lm([]);
-    legacyClean(html, 'LeadMagnetsLegacy');
-    expect(html).toContain('No lead magnets yet.');
-    expect(html).toContain('Register the first page you send people to.');
-    expect(html).toContain('0 pages · 0 live');
-    expect(html).toContain('href="/integrations#trakyo"');
-    expect(html).not.toContain('data-sample-badge');
-  });
-
-  test('sample: the SAMPLE chip and read-only rows', () => {
-    const html = lm(sampleLeadMagnets(NOW), { mode: 'sample' });
-    legacyClean(html, 'LeadMagnetsLegacy');
-    expect(html).toContain('data-sample-badge');
-    expect(html).toContain('Automation starter kit');
-    expect(html).toContain('Sample data: register a real page to edit');
-  });
-
-  test('populated: FO cards, captures Not tracked never 0 (LM-3), the status select', () => {
-    const html = lm(liveRows);
-    legacyClean(html, 'LeadMagnetsLegacy');
-    for (const t of ['// Content engine', 'Lead Magnets', 'Pages Shipped', 'Magnet Volume', 'Captures', 'Where Leads Land', 'All pages']) expect(html).toContain(t);
-    expect(html).toContain('Not tracked');
-    expect(html).not.toMatch(/>0 captures?</i);
-    expect(html).toContain('aria-label="Status of Automation starter kit"');
-    expect(html).not.toContain('← Content');
-  });
-
-  test('filtered empty offers Clear filter', () => {
-    const html = lm(liveRows, { filter: 'archived' });
-    expect(html).toContain('No archived pages.');
-    expect(html).toContain('Clear filter');
-  });
-});
-
-// ── /chats ───────────────────────────────────────────────────────────────
-describe('/chats Legacy tree', () => {
-  let dir = '';
-  beforeEach(() => {
-    dir = mkdtempSync(path.join(tmpdir(), 'glados-legacy-chats-'));
-    vi.stubEnv('GLADOS_ENV_LOCAL', path.join(dir, '.env.local'));
-    vi.stubEnv('GLADOS_MODE_FILE', path.join(dir, '.glados-mode'));
-    vi.stubEnv('WIZARD_DATA_DIR', path.join(dir, 'wizard'));
-    vi.stubEnv('DEMO_MODE', '0');
-    vi.stubEnv('AI_GATEWAY_API_KEY', '');
-    vi.stubEnv('LLM_PROVIDER', '');
-    invalidateModeCache();
-  });
-  afterEach(() => {
-    vi.unstubAllEnvs();
-    invalidateModeCache();
-  });
-  const chats = async (url: string, agent: string | null = null) => {
-    const { buildChatsView } = await import('@/lib/chats-view');
-    return render(createElement(ChatsLegacy, { view: await buildChatsView(getDb(), url, { agent }), initialView: agent ? 'thread' : 'rail' }));
-  };
-
-  test('blank install: FO title outside a slab, the Wizard pinned, composer off with Not configured + Set up', async () => {
-    const html = await chats('http://localhost/chats');
-    legacyClean(html, 'ChatsLegacy');
-    expect(html).toContain('// Every conversation');
-    expect(html).toContain('data-l="ChatShell"');
-    expect(html).toContain('Conversations');
-    expect(html).toContain('pinned');
-    expect(html).toContain('Not configured');
-    expect(html).toMatch(/href="\/integrations[^"]*"/);
-    expect(html).toContain('No direct chats yet.');
-    expect(html).not.toContain('data-sample-badge');
-    expect(html).not.toContain('Shift+Enter');
-    expect(html).toMatch(/<textarea[^>]*disabled/);
-  });
-
-  test('sample: the SAMPLE chip, fixture threads, sending off', async () => {
-    const html = await chats('http://localhost/chats?sample=1');
-    legacyClean(html, 'ChatsLegacy');
-    expect(html).toContain('data-sample-badge');
-    expect(html).toContain('Sending is off in this preview');
-  });
-
-  test('with a model: the Enter hint shows on a direct line', async () => {
-    vi.stubEnv('LLM_PROVIDER', 'stub');
-    const html = await chats('http://localhost/chats', 'daily-briefing');
-    legacyClean(html, 'ChatsLegacy');
-    expect(html).toContain('Shift+Enter');
-    expect(html).toContain('direct line');
-  });
-});
 
 // ── wiring and house rules ───────────────────────────────────────────────
 const PAGES = [
-  { route: '/trading', page: 'app/trading/page.tsx', tree: 'components/trading/TradingLegacy.tsx' },
-  { route: '/usage', page: 'app/usage/page.tsx', tree: 'components/usage/UsageLegacy.tsx' },
   { route: '/clients', page: 'app/clients/page.tsx', tree: 'components/clients/ClientsLegacy.tsx' },
-  { route: '/lead-magnets', page: 'app/lead-magnets/page.tsx', tree: 'components/lead-magnets/LeadMagnetsLegacy.tsx' },
-  { route: '/chats', page: 'app/chats/page.tsx', tree: 'components/chats/ChatsLegacy.tsx' },
 ] as const;
 
 describe('Legacy page trees: wiring and house rules', () => {

@@ -42,89 +42,7 @@ const snapshot = (over: Record<string, unknown> = {}) => ({
   capturedAt: NOW, accountId: 'agentic', accountLabel: 'Agentic', accountValueUsd: 2480, buyingPowerUsd: 610, cashUsd: 610, dayPnlUsd: -8, totalPnlUsd: 94, source: 'markets-agent', ...over,
 });
 
-describe('trading', () => {
-  test('push: no token with a password set is 401 and writes nothing; a bad body is 400; >200 positions is 400 (T-2)', async () => {
-    const { POST } = await import('@/app/api/trading/snapshot/route');
-    envLocal(`${PASSWORD}TRADING_PUSH_TOKEN=tok\n`);
-    expect((await POST(json('/api/trading/snapshot', 'POST', { snapshot: snapshot() }))).status).toBe(401);
-    expect((await POST(json('/api/trading/snapshot', 'POST', { snapshot: snapshot() }, { authorization: 'Bearer wrong' }))).status).toBe(401);
-    expect((await POST(json('/api/trading/snapshot', 'POST', { snapshot: { accountId: 'x' } }, { authorization: 'Bearer tok' }))).status).toBe(400);
-    const position = { symbol: 'S', quantity: 1, avgCostUsd: 1, marketValueUsd: 1, unrealizedPnlUsd: 0 };
-    expect((await POST(json('/api/trading/snapshot', 'POST', { snapshot: snapshot(), positions: Array.from({ length: 201 }, () => position) }, { authorization: 'Bearer tok' }))).status).toBe(400);
-    expect(getDb().trading.isEmpty()).toBe(true);
-  });
 
-  test('push: a valid push writes snapshot, positions, orders, activity and analysis; GET shows it', async () => {
-    const { POST } = await import('@/app/api/trading/snapshot/route');
-    const { GET } = await import('@/app/api/trading/route');
-    envLocal('TRADING_PUSH_TOKEN=tok\n');
-    const res = await POST(
-      json('/api/trading/snapshot', 'POST', {
-        snapshot: snapshot(),
-        positions: [{ symbol: 'SPY', quantity: 2, avgCostUsd: 560, marketValueUsd: 1140, unrealizedPnlUsd: 20 }],
-        openOrders: [{ id: 'o1', symbol: 'AMD', side: 'buy', type: 'limit', state: 'queued', quantity: 1, filledQuantity: 0, dollarAmountUsd: null, limitPriceUsd: 148, placedAgent: 'Markets', createdAt: NOW }],
-        activity: [{ id: 't1', at: NOW, agent: 'Markets', action: 'buy', symbol: 'SPY', quantity: 2, priceUsd: 560, rationale: 'r', status: 'filled' }],
-        analysis: { id: 'an1', at: NOW, agent: 'Markets', examined: 4, signals: 1, notes: 'n', rows: [] },
-      }, { authorization: 'Bearer tok' }),
-    );
-    expect(res.status).toBe(200);
-    expect(await res.json()).toMatchObject({ ok: true, via: 'token', positions: 1, openOrders: 1, activity: 1, analysis: true });
-    const body = await (await GET(new Request('http://localhost/api/trading?sample=1'))).json();
-    expect(body).toMatchObject({ mode: 'live', sample: false, status: { state: 'connected' }, phantomStatus: { state: 'not_configured' }, limits: null });
-    expect(body.positions).toHaveLength(1);
-    expect(body.openOrders).toHaveLength(1);
-    expect(body.analysis.id).toBe('an1');
-    expect(body.view.agent.tradeCount).toBe(1);
-  });
-
-  test('limits: GET null until saved; PATCH clamps and returns the clamped list; autopilot on needs confirm (T-5); a token cannot PATCH', async () => {
-    const { GET, PATCH } = await import('@/app/api/trading/limits/route');
-    envLocal('TRADING_PUSH_TOKEN=tok\n');
-    expect(await (await GET(json('/api/trading/limits', 'GET', undefined, { authorization: 'Bearer tok' }))).json()).toEqual({ limits: null });
-    expect((await PATCH(json('/api/trading/limits', 'PATCH', { maxTradesPerDay: 2 }))).status).toBe(400); // nothing stored: all 7 required
-    const full = { maxDeployedCapitalUsd: 2000, maxNotionalPerTradeUsd: 500, maxPositionPctOfSleeve: 140, maxRiskPctPerTrade: 1, maxConcurrentPositions: 5, maxTradesPerDay: 2, minSleeveValueUsd: 1000 };
-    const saved = await (await PATCH(json('/api/trading/limits', 'PATCH', full))).json();
-    expect(saved.clamped).toEqual(['maxPositionPctOfSleeve']);
-    expect(saved.limits.maxPositionPctOfSleeve).toBe(100);
-    expect(saved.limits.autopilot).toBe(false);
-    expect((await PATCH(json('/api/trading/limits', 'PATCH', { autopilot: true }))).status).toBe(409);
-    expect(getDb().trading.limits()?.autopilot).toBe(false);
-    expect((await (await PATCH(json('/api/trading/limits', 'PATCH', { autopilot: true, confirm: true }))).json()).limits.autopilot).toBe(true);
-    expect((await PATCH(json('/api/trading/limits', 'PATCH', { autopilot: false }))).status).toBe(200); // off needs no confirm
-    expect((await PATCH(json('/api/trading/limits', 'PATCH', full, { authorization: 'Bearer tok' }))).status).toBe(403);
-  });
-});
-
-describe('usage', () => {
-  test('push: a bad token is 401 and writes nothing (U-5); a good one stores', async () => {
-    const { POST } = await import('@/app/api/usage/push/route');
-    envLocal(`${PASSWORD}USAGE_PUSH_TOKEN=ut\n`);
-    const body = { machine: 'mini', readings: [{ plan: 'claude', day: '2026-10-13', model: 'opus', input: 10, output: 5, cacheWrite: 1 }] };
-    expect((await POST(json('/api/usage/push', 'POST', body, { authorization: 'Bearer nope' }))).status).toBe(401);
-    expect(getDb().usageReadings.count()).toBe(0);
-    const ok = await POST(json('/api/usage/push', 'POST', body, { authorization: 'Bearer ut' }));
-    expect(await ok.json()).toEqual({ ok: true, machine: 'mini', stored: 1 });
-  });
-
-  test('in demo mode it answers the badged sample and reads nothing under the home directory (U-1)', async () => {
-    const { GET } = await import('@/app/api/usage/route');
-    vi.stubEnv('DEMO_MODE', '1');
-    vi.stubEnv('CLAUDE_PROJECTS_DIR', '');
-    vi.stubEnv('CODEX_SESSIONS_DIR', '');
-    const home = os.homedir();
-    const touched: string[] = [];
-    for (const fn of ['readdirSync', 'existsSync', 'statSync', 'openSync'] as const) {
-      const orig = fs[fn] as (...a: unknown[]) => unknown;
-      vi.spyOn(fs, fn).mockImplementation(((p: unknown, ...rest: unknown[]) => {
-        if (typeof p === 'string' && p.startsWith(home)) touched.push(p);
-        return orig(p, ...rest);
-      }) as never);
-    }
-    const body = await (await GET(new Request('http://localhost/api/usage'))).json();
-    expect(body).toMatchObject({ available: true, mode: 'sample', sample: true });
-    expect(touched).toEqual([]);
-  });
-});
 
 describe('clients', () => {
   test('confirm by hand, draft a request with no outbound call (CL-2), launch gated (CL-3), status change', async () => {
@@ -168,41 +86,7 @@ describe('clients', () => {
   });
 });
 
-describe('lead magnets', () => {
-  test('register, validate (LM-1), filter, patch, delete only the record (LM-2)', async () => {
-    const { GET, POST } = await import('@/app/api/lead-magnets/route');
-    const item = await import('@/app/api/lead-magnets/[id]/route');
-    expect((await POST(json('/api/lead-magnets', 'POST', { name: 'Kit', liveUrl: 'http://example.com', destination: 'email' }))).status).toBe(400);
-    expect((await POST(json('/api/lead-magnets', 'POST', { name: '', liveUrl: 'https://example.com', destination: 'email' }))).status).toBe(400);
-    const res = await POST(json('/api/lead-magnets', 'POST', { name: 'Kit', offer: 'Ten workflows', liveUrl: 'https://example.com/kit', destination: 'email', status: 'live', wentLiveAt: '2026-10-10' }));
-    expect(res.status).toBe(201);
-    const id = (await res.json()).magnet.id as string;
-    const list = await (await GET(new Request('http://localhost/api/lead-magnets?status=live'))).json();
-    expect(list.magnets.map((m: { id: string }) => m.id)).toEqual([id]);
-    expect(list.view.captures).toMatchObject({ tracked: false, reason: 'trakyo_not_configured' });
-    expect((await GET(new Request('http://localhost/api/lead-magnets?status=nope'))).status).toBe(400);
-    const ctx = { params: { id } };
-    expect((await (await item.PATCH(json(`/api/lead-magnets/${id}`, 'PATCH', { status: 'paused' }), ctx)).json()).magnet.status).toBe('paused');
-    expect((await item.PATCH(json(`/api/lead-magnets/${id}`, 'PATCH', { liveUrl: 'ftp://x' }), ctx)).status).toBe(400);
-    expect((await item.DELETE(json(`/api/lead-magnets/${id}`, 'DELETE'), ctx)).status).toBe(200);
-    expect((await item.DELETE(json(`/api/lead-magnets/${id}`, 'DELETE'), ctx)).status).toBe(404);
-  });
-});
 
-describe('chats', () => {
-  test('rail pins the Wizard; a thread reads agent_messages; an unknown agent is 404', async () => {
-    const rail = (await import('@/app/api/chats/route')).GET;
-    const thread = (await import('@/app/api/chats/[agentId]/route')).GET;
-    getDb().agentMessages.insert({ id: 'm1', agentId: 'daily-briefing', role: 'user', content: 'Summarise yesterday', toolCalls: [], createdAt: NOW });
-    const body = await (await rail(new Request('http://localhost/api/chats'))).json();
-    expect(body.threads[0]).toMatchObject({ agentId: 'conductor', pinned: true });
-    expect(body.threads[1]).toMatchObject({ agentId: 'daily-briefing', lastMessage: 'Summarise yesterday' });
-    expect(body.model.state).toMatch(/configured/);
-    const t = await (await thread(new Request('http://localhost/api/chats/daily-briefing'), { params: { agentId: 'daily-briefing' } })).json();
-    expect(t.messages.map((m: { id: string }) => m.id)).toEqual(['m1']);
-    expect((await thread(new Request('http://localhost/api/chats/nope'), { params: { agentId: 'nope' } })).status).toBe(404);
-  });
-});
 
 describe('interject (H-3, H-4)', () => {
   test('a task lands in agent_tasks and Undo removes it; a relay is assigned to the agent', async () => {
@@ -247,7 +131,8 @@ describe('recordings', () => {
     await POST(json('/api/plaud/ingest', 'POST', body, { authorization: 'Bearer pt' }));
     await POST(json('/api/plaud/ingest', 'POST', body, { authorization: 'Bearer pt' }));
     const fetchSpy = vi.spyOn(globalThis, 'fetch');
-    const list = await (await GET(new Request('http://localhost/api/calls/archive?source=plaud'))).json();
+    // Une session est exigée (variante d'équipe) : le secret de session du mot de passe opérateur ci-dessus.
+    const list = await (await GET(new Request('http://localhost/api/calls/archive?source=plaud', { headers: { cookie: 'glados_session=sess' } }))).json();
     expect(list.recordings).toHaveLength(1);
     expect(list.sources).toMatchObject({ plaud: { configured: true }, fathom: { configured: false, setupHref: '/integrations#fathom' } });
     expect(fetchSpy).not.toHaveBeenCalled();
@@ -315,52 +200,3 @@ describe('cron runner (GLADOS_CRON, off by default)', () => {
   });
 });
 
-describe('trakyo links (GLADOS_WRITES, off by default)', () => {
-  test('403 when off; 409 without confirm; 503 without a key; GET says not_configured with no request', async () => {
-    const { GET, POST } = await import('@/app/api/trakyo/links/route');
-    vi.stubEnv('TRAKYO_API_KEY', '');
-    const body = { link: { url: 'https://example.com', contentItemId: 'ci_1' } };
-    expect((await POST(json('/api/trakyo/links', 'POST', { ...body, confirm: true }))).status).toBe(403);
-    envLocal('GLADOS_WRITES=1\n');
-    expect((await POST(json('/api/trakyo/links', 'POST', body))).status).toBe(409);
-    expect((await POST(json('/api/trakyo/links', 'POST', { ...body, confirm: true }))).status).toBe(503);
-    const fetchSpy = vi.spyOn(globalThis, 'fetch');
-    expect(await (await GET()).json()).toMatchObject({ state: 'not_configured', writes: true, sample: false });
-    expect(fetchSpy).not.toHaveBeenCalled();
-  });
-});
-
-describe('Sample and Filming (AC-12): badged fixtures, zero outbound requests', () => {
-  test('?sample=1 on a blank feature answers the fixture', async () => {
-    const lm = (await import('@/app/api/lead-magnets/route')).GET;
-    for (const m of getDb().leadMagnets.all()) getDb().leadMagnets.remove(m.id);
-    const body = await (await lm(new Request('http://localhost/api/lead-magnets?sample=1'))).json();
-    expect(body).toMatchObject({ mode: 'sample', sample: true });
-    expect(body.magnets.length).toBeGreaterThan(0);
-  });
-
-  test('Filming: every new GET carries the Sample badge and no request leaves the box; Usage is the sample', async () => {
-    vi.stubEnv('DEMO_MODE', '1');
-    vi.stubEnv('PHANTOM_WALLET_ADDRESS', 'So11111111111111111111111111111111111111112');
-    vi.stubEnv('FATHOM_API_KEY', 'fk');
-    vi.stubEnv('TRAKYO_API_KEY', 'tky');
-    invalidateModeCache();
-    const fetchSpy = vi.spyOn(globalThis, 'fetch');
-    const reads: [string, () => Promise<Response>][] = [
-      ['trading', async () => (await import('@/app/api/trading/route')).GET(new Request('http://localhost/api/trading'))],
-      ['clients', async () => (await import('@/app/api/clients/route')).GET(new Request('http://localhost/api/clients'))],
-      ['lead-magnets', async () => (await import('@/app/api/lead-magnets/route')).GET(new Request('http://localhost/api/lead-magnets'))],
-      ['chats', async () => (await import('@/app/api/chats/route')).GET(new Request('http://localhost/api/chats'))],
-      ['comms/digest', async () => (await import('@/app/api/comms/digest/route')).GET(new Request('http://localhost/api/comms/digest'))],
-      ['calls/archive', async () => (await import('@/app/api/calls/archive/route')).GET(new Request('http://localhost/api/calls/archive'))],
-      ['trakyo/links', async () => (await import('@/app/api/trakyo/links/route')).GET()],
-    ];
-    for (const [name, read] of reads) {
-      const body = await (await read()).json();
-      expect(body.sample, name).toBe(true);
-    }
-    const usage = await (await (await import('@/app/api/usage/route')).GET(new Request('http://localhost/api/usage'))).json();
-    expect(usage).toMatchObject({ available: true, sample: true });
-    expect(fetchSpy).not.toHaveBeenCalled();
-  });
-});

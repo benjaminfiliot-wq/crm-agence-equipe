@@ -34,7 +34,6 @@ import {
   type Mode,
 } from '@/lib/appearance';
 import { THEMES, THEME_STORAGE_KEY } from '@/lib/theme';
-import { readGReady } from '../scripts/g-audit/_lib.mjs';
 
 const root = path.resolve(__dirname, '..');
 const read = (f: string) => fs.readFileSync(path.join(root, f), 'utf8');
@@ -424,29 +423,6 @@ describe('onAppearanceChange (X3)', () => {
 
 /* ── Rollout registry and wiring ─────────────────────────────────────────── */
 
-describe('G_READY registry (FR-14)', () => {
-  test('every converted route registers its files, and the audit reads the same registry from lib/g-ready.ts', () => {
-    // Lane 2c (GP1) shipped the Creative Engine; page lanes add theirs at lane exit (C37).
-    expect(G_READY).toContain('/creative-engine');
-    for (const r of G_READY) expect(G_TREE_FILES[r]?.length ?? 0, r).toBeGreaterThan(0);
-    const reg = readGReady(root);
-    expect(reg.source).toBe('lib/g-ready.ts');
-    expect(reg.routes).toEqual(G_READY);
-    expect(reg.files).toEqual(G_TREE_FILES);
-  });
-
-  test('isGReady and usesGTree', () => {
-    expect(isGReady('/funnel?x=1', ['/funnel'])).toBe(true);
-    expect(isGReady('/funnel#a', ['/funnel'])).toBe(true);
-    expect(isGReady('/funnel/x', ['/funnel'])).toBe(false);
-    expect(isGReady('/agents/setup/drake', ['/agents/setup/:id'])).toBe(true);
-    expect(isGReady('/agents/setup/:id', ['/agents/setup/:id'])).toBe(true);
-    expect(isGReady('/agents/setup', ['/agents/setup/:id'])).toBe(false);
-    expect(usesGTree({ ui: 'glados' }, '/funnel', ['/funnel'])).toBe(true);
-    expect(usesGTree({ ui: 'classic' }, '/funnel', ['/funnel'])).toBe(false);
-    expect(usesGTree({ ui: 'glados' }, '/no-such-route')).toBe(false); // the default registry (lane R put /funnel in it)
-  });
-});
 
 describe('layout wiring (FR-2)', () => {
   const layout = read('app/layout.tsx');
