@@ -11,7 +11,7 @@
  *
  * Pur : aucune lecture de base ni de requête, pour que les tests couvrent chaque règle.
  */
-import type { Activite, Contact, Entreprise, Journal, Opportunite, Rdv } from './schemas';
+import type { Activite, Contact, Entreprise, Journal, Opportunite, Projet, Rdv, Tache } from './schemas';
 import type { Role } from './droits';
 
 export type Acteur = { identifiant: string; role: Role };
@@ -42,6 +42,21 @@ export const opportuniteEstA = (o: Pick<Opportunite, 'proprietaire' | 'auteur'>,
 export const rdvEstA = (r: Pick<Rdv, 'prisPar' | 'responsable'>, id: string) => r.prisPar === id || r.responsable === id;
 export const activiteEstA = (a: Pick<Activite, 'auteur' | 'responsable'>, id: string) => a.auteur === id || a.responsable === id;
 export const journalEstA = (j: Pick<Journal, 'acteur'>, id: string) => j.acteur === id;
+export const tacheEstA = (t: Pick<Tache, 'responsable'>, id: string) => t.responsable === id;
+
+/**
+ * Un projet est à une personne quand son opportunité ou son entreprise l'est (auteur ou responsable de l'opportunité,
+ * prospecteur de l'entreprise). Un projet sans lien n'est visible que de l'admin.
+ */
+export function projetEstA(
+  p: Pick<Projet, 'entrepriseId' | 'opportuniteId'>,
+  id: string,
+  liens: { opportunites: ReadonlyMap<string, Pick<Opportunite, 'proprietaire' | 'auteur'>>; entreprises: ReadonlyMap<string, Pick<Entreprise, 'proprietaire'>> },
+): boolean {
+  const o = p.opportuniteId ? liens.opportunites.get(p.opportuniteId) : undefined;
+  const e = p.entrepriseId ? liens.entreprises.get(p.entrepriseId) : undefined;
+  return (!!o && opportuniteEstA(o, id)) || (!!e && entrepriseEstA(e, id));
+}
 
 /** Garde les lignes de `personne` (null : tout). */
 export function dePersonne<T>(lignes: readonly T[], personne: string | null, est: (l: T, id: string) => boolean): T[] {

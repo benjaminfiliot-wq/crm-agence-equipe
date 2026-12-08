@@ -1,6 +1,6 @@
 /// <reference types="vite/client" />
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { API_PROSPECTION, peutAcceder } from '@/lib/agence/droits';
+import { API_PROSPECTION, LECTURE_SEULE, peutAcceder } from '@/lib/agence/droits';
 import { SESSION_COOKIE, decideGate, isOpenPath } from '@/lib/auth-gate';
 import { changerMotDePasse, creerCompte, fermerComptes } from '@/lib/comptes';
 import { getDb } from '@/lib/data';
@@ -38,7 +38,7 @@ function chemin(fichier: string) {
 }
 
 /** Routes sans session, par construction : on vérifie que la liste est exactement celle du middleware. */
-const OUVERTES = ['/api/auth/login', '/api/auth/check', '/api/auth/logout', '/api/plaud/ingest'];
+const OUVERTES = ['/api/auth/login', '/api/auth/check', '/api/auth/logout', '/api/plaud/ingest', '/api/agence/demandes', '/api/agence/cron-interne'];
 
 let admin: string;
 let prospecteur: string;
@@ -94,7 +94,7 @@ describe('le middleware : chaque route, chaque méthode', () => {
         expect(gate(t.chemin, methode, { authed: false }), `${methode} sans session`).toBe('unauthorized-api');
         expect(gate(t.chemin, methode, { role: 'admin' }), `${methode} admin`).toBe('pass');
         const lisible = sur(t.chemin);
-        expect(peutAcceder('prospection-rdv', t.chemin, methode), `${methode} prospecteur`).toBe(lisible && !(methode !== 'GET' && ['/api/agence/offres', '/api/agence/projets'].includes(t.chemin)));
+        expect(peutAcceder('prospection-rdv', t.chemin, methode), `${methode} prospecteur`).toBe(lisible && !(methode !== 'GET' && LECTURE_SEULE.some((a) => t.chemin === a || t.chemin.startsWith(`${a}/`))));
         if (!lisible) expect(gate(t.chemin, methode, { role: 'prospection-rdv' }), `${methode} prospecteur`).toBe('forbidden');
       }
     });

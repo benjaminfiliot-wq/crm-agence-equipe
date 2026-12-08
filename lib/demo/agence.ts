@@ -17,7 +17,7 @@
  */
 import type { GladosDb } from '@/lib/db';
 import type { ActionJournal, EtapeLivraison, EtapeVente, ObjetJournal, StatutProspection, StatutRdv, ResultatAppel } from '@/lib/agence/referentiel';
-import { ETAPES_VENTE_LABELS, RESULTATS_APPEL_LABELS } from '@/lib/agence/referentiel';
+import { ETAPES_LIVRAISON_LABELS, ETAPES_VENTE_LABELS, RESULTATS_APPEL_LABELS } from '@/lib/agence/referentiel';
 import { listerComptes } from '@/lib/comptes';
 import { catalogueActif } from '@/lib/agence/catalogue-source';
 
@@ -192,6 +192,26 @@ export function seedAgenceDemo(db: GladosDb, now = new Date(), equipe: Record<'d
           k === 0 ? `Opportunité « ${opp.titre} » créée à l’étape ${ETAPES_VENTE_LABELS[vers]}` : `« ${opp.titre} » : ${ETAPES_VENTE_LABELS[chemin[k - 1]]} → ${ETAPES_VENTE_LABELS[vers]}`, le);
       });
     }
+    // Une demande « Entreprise » reçue du site : opportunité en qualification attribuée au directeur, auteur « site » (le prospecteur du contact ne la voit pas).
+    {
+      const e = ENTREPRISES.find((x) => x[0] === 'e12')!;
+      const recue = iso(0, 8);
+      const opp = a.opportunites.upsert({
+        id: 'demo-o11', titre: `${e[1]}${D}`, entrepriseId: 'demo-e12', contactId: 'demo-c14', offreCode: null, etape: 'qualification', montantEstime: null,
+        prochaineAction: 'Répondre à la demande reçue du site', prochaineActionLe: recue, reponseEnAttente: true, proprietaire: W('directeur'), auteur: 'site',
+        source: 'Demande du site', demo: true, creeLe: recue, majLe: recue,
+      });
+      a.etapes.upsert({ id: 'demo-et-o11-0', opportuniteId: opp.id, de: null, vers: 'qualification', par: 'site', le: recue, origine: 'reel', demo: true });
+      a.demandes.upsert({
+        id: 'demo-d1', recueLe: recue, entrepriseId: 'demo-e12', contactId: 'demo-c14', opportuniteId: opp.id, origine: 'site-entreprise',
+        message: 'Nous recevons nos commandes par e-mail et les ressaisissons à la main : pouvez-vous nous rappeler ? (message fictif)', demo: true,
+      });
+      journal('site', 'demande', 'demande', 'demo-d1', `Demande du site : « ${opp.titre} »`, recue);
+    }
+    // Deux tâches de suivi : une automatique (3 jours sans action) pour le directeur, une saisie à la main par le chef de projet.
+    a.taches.upsert({ id: 'demo-t1', titre: `Relancer « Maçonnerie Lemaire${D} » : aucune prochaine action depuis 4 jours`, responsable: W('directeur'), opportuniteId: 'demo-o04', origine: 'sans_action_3j', creeLe: iso(-1, 8), echeance: null, faiteLe: null, demo: true });
+    a.taches.upsert({ id: 'demo-t2', titre: 'Préparer la relance de la proposition', responsable: W('chef-projet'), opportuniteId: 'demo-o01', origine: 'manuelle', creeLe: iso(-1, 14), echeance: iso(1, 10), faiteLe: null, demo: true });
+    journal('systeme', 'tache_cree', 'tache', 'demo-t1', 'Tâche pour le directeur : « Maçonnerie Lemaire » sans prochaine action depuis 4 jours', iso(-1, 8));
     for (const [id, contact, opp, titre, jours, heure, statut, par, prisIlYa] of RDV) {
       a.rdv.upsert({
         id: `demo-${id}`, contactId: `demo-${contact}`, opportuniteId: opp ? `demo-${opp}` : null, titre: `${titre}${D}`,
@@ -233,6 +253,17 @@ export function seedAgenceDemo(db: GladosDb, now = new Date(), equipe: Record<'d
       a.projets.upsert({
         id: `demo-${id}`, nom: `${nom}${D}`, entrepriseId: `demo-${ent}`, opportuniteId: null, offreCode: codeOffre(offre), etape, bloque, motifBlocage: motif,
         debut: iso(-40), finPrevue: iso(30), demo: true, creeLe: iso(-40), majLe: iso(-1),
+      });
+    }
+    // Journal des changements d'étape des projets : une ligne par étape traversée, du début à l'étape actuelle.
+    const CHEMIN_LIVRAISON: EtapeLivraison[] = ['prerequis', 'plan', 'prototype', 'tests', 'recette', 'production', 'stabilisation', 'maintenance'];
+    for (const [id, nom, , , etape] of projets) {
+      const chemin = CHEMIN_LIVRAISON.slice(0, CHEMIN_LIVRAISON.indexOf(etape) + 1);
+      chemin.forEach((vers, k) => {
+        const le = iso(-40 + Math.round((39 * k) / Math.max(1, chemin.length)), 10);
+        const par = W('directeur');
+        a.etapesProjet.upsert({ id: `demo-ep-${id}-${k}`, projetId: `demo-${id}`, de: k === 0 ? null : chemin[k - 1], vers, par, le, origine: 'reel', demo: true });
+        journal(par, k === 0 ? 'projet_cree' : 'projet_etape', 'projet', `demo-${id}`, k === 0 ? `Projet « ${nom}${D} » créé à l’étape ${ETAPES_LIVRAISON_LABELS[vers]}` : `« ${nom}${D} » : ${ETAPES_LIVRAISON_LABELS[chemin[k - 1]]} → ${ETAPES_LIVRAISON_LABELS[vers]}`, le);
       });
     }
     const jalons: [string, string, string, number, boolean][] = [

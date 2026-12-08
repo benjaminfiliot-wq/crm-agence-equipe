@@ -190,13 +190,15 @@ describe('cron runner (GLADOS_CRON, off by default)', () => {
       return { ok: true, summary: 'ok' };
     };
     const first = await runDue(db, runner, at7);
-    expect(first.ran).toEqual([expect.objectContaining({ cronId: DIGEST_CRON_ID, ok: false, summary: 'feed down' })]);
+    // les automatisations de l'agence (agence:*) passent par le même ordonnanceur : ce test ne suit que le digest
+    expect(first.ran.filter((x) => !x.cronId.startsWith('agence:'))).toEqual([expect.objectContaining({ cronId: DIGEST_CRON_ID, ok: false, summary: 'feed down' })]);
+    expect(first.ran.map((x) => x.cronId)).toContain('agence:calcom');
     const again = await runDue(db, runner, new Date(at7.getTime() + 60_000));
     expect(again.due).toBe(0); // served once in this window, even though it failed
     const manual = await fireJob(db, cronJobs(db)[0], async () => ({ ok: true, summary: 'by hand' }), 'manual');
     expect(manual.ok).toBe(true);
     expect(db.cronRuns.byCron(DIGEST_CRON_ID).map((r) => r.trigger)).toEqual(['manual', 'schedule']);
-    expect(ran).toEqual([DIGEST_CRON_ID]);
+    expect(ran.filter((id) => !id.startsWith('agence:'))).toEqual([DIGEST_CRON_ID]);
   });
 });
 

@@ -17,6 +17,7 @@
 import { randomUUID } from 'node:crypto';
 import type { GladosDb } from '@/lib/db';
 import { dueCrons, lastScheduledOccurrence, nextScheduledOccurrence, type SchedulableCron } from '@/lib/cron-scheduler';
+import { JOBS_AGENCE } from '@/lib/agence/automatisations';
 
 export const DIGEST_CRON_ID = 'system:comms-digest';
 export const DIGEST_SCHEDULE = '0 7 * * *';
@@ -43,6 +44,10 @@ export function cronJobs(db: GladosDb): CronJob[] {
     system: true,
     spends: false,
   };
+  // Les automatisations de l'agence (lib/agence/automatisations.ts) : Cal.com, 3 jours sans action, brief du matin.
+  const agence: CronJob[] = JOBS_AGENCE.map((j) => ({
+    id: j.id, agentId: j.agentId, schedule: j.schedule, description: j.description, enabled: true, lastRunAt: stats[j.id]?.lastRunAt ?? null, system: true, spends: false,
+  }));
   const agentJobs: CronJob[] = db.agentCrons.all().map((c) => ({
     id: c.id,
     agentId: c.agentId,
@@ -53,7 +58,7 @@ export function cronJobs(db: GladosDb): CronJob[] {
     system: false,
     spends: true,
   }));
-  return [system, ...agentJobs];
+  return [system, ...agence, ...agentJobs];
 }
 
 /** The dry run: what exists, when it last and next fires, what is due now. */
@@ -75,6 +80,8 @@ export function cronPlan(db: GladosDb, now: Date = new Date()) {
 /** The real job bodies. Imported lazily so the dry run never loads the agent roster. */
 export async function defaultJobRunner(db: GladosDb): Promise<CronJobRunner> {
   return async (job) => {
+    const agence = JOBS_AGENCE.find((j) => j.id === job.id);
+    if (agence) return agence.run(new Date());
     if (job.id === DIGEST_CRON_ID) {
       const { runAndStoreCommsDigest, digestSummary } = await import('@/lib/comms-digest-run');
       const row = await runAndStoreCommsDigest();

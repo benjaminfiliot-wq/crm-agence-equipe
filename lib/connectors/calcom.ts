@@ -40,9 +40,21 @@ export type Reservation = {
   titre: string;
   emailInvite: string | null;
   nomInvite: string | null;
+  /** Nom d'entreprise donné dans le formulaire de réservation, quand il existe (champ facultatif, jamais deviné). */
+  entreprise: string | null;
 };
 
 const str = (v: unknown): string | null => (typeof v === 'string' && v.trim() ? v.trim() : null);
+
+/** Le champ « entreprise » du formulaire de réservation, sous l'un des noms usuels ; null s'il n'existe pas. */
+function champEntreprise(b: Record<string, unknown>): string | null {
+  for (const bloc of [b.bookingFieldsResponses, b.responses]) {
+    const r = (bloc ?? {}) as Record<string, unknown>;
+    const v = str(r.company) ?? str(r.entreprise) ?? str(r.organization) ?? str(r.organisation);
+    if (v) return v;
+  }
+  return null;
+}
 
 /** Réponse de l'API → réservations. Tolérant : une forme inconnue donne une liste vide, rien n'est inventé. */
 export function lireReservations(body: unknown): Reservation[] {
@@ -64,6 +76,7 @@ export function lireReservations(body: unknown): Reservation[] {
       titre: str(b.title) ?? 'Rendez-vous Cal.com',
       emailInvite: str(attendees[0]?.email),
       nomInvite: str(attendees[0]?.name),
+      entreprise: champEntreprise(b),
     });
   }
   return out;
@@ -85,8 +98,8 @@ export async function pullReservations(opts: { fetchFn?: Fetch; key?: string } =
 export function reservationsDemo(now = new Date()): Reservation[] {
   const at = (jours: number, h: number) => new Date(now.getFullYear(), now.getMonth(), now.getDate() + jours, h, 0, 0).toISOString();
   return [
-    { uid: 'demo-cal-1', debut: at(1, 10), statut: 'prevu', titre: 'Parlons de votre activité (DÉMO)', emailInvite: 'gerante@menuiserie-delorme.invalid', nomInvite: 'Gérante de Menuiserie Delorme (DÉMO)' },
-    { uid: 'demo-cal-2', debut: at(3, 14), statut: 'prevu', titre: 'Parlons de votre activité (DÉMO)', emailInvite: 'responsable-achats@negoce-vasseur.invalid', nomInvite: 'Responsable achats de Négoce Vasseur (DÉMO)' },
+    { uid: 'demo-cal-1', debut: at(1, 10), statut: 'prevu', titre: 'Parlons de votre activité (DÉMO)', emailInvite: 'gerante@menuiserie-delorme.invalid', nomInvite: 'Gérante de Menuiserie Delorme (DÉMO)', entreprise: null },
+    { uid: 'demo-cal-2', debut: at(3, 14), statut: 'prevu', titre: 'Parlons de votre activité (DÉMO)', emailInvite: 'responsable-achats@negoce-vasseur.invalid', nomInvite: 'Responsable achats de Négoce Vasseur (DÉMO)', entreprise: null },
   ];
 }
 

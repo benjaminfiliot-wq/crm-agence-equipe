@@ -14,7 +14,7 @@ import type { ZodTypeAny, z } from 'zod';
 import { catalogueActif } from '@/lib/agence/catalogue-source';
 import {
   AbonnementSchema, ActiviteSchema, ConnaissanceSchema, ContactSchema, CoutSchema, DiagnosticSchema, EntrepriseSchema, IncidentSchema,
-  EtapeOppSchema, JalonSchema, JournalSchema, OffreLigneSchema, OpportuniteSchema, PaiementSchema, PartenaireSchema, ProjetSchema, RdvSchema,
+  DemandeSchema, EtapeOppSchema, EtapeProjetSchema, JalonSchema, JournalSchema, OffreLigneSchema, OpportuniteSchema, PaiementSchema, PartenaireSchema, ProjetSchema, RdvSchema, TacheSchema,
 } from '@/lib/agence/schemas';
 
 type Db = InstanceType<typeof Database>;
@@ -99,6 +99,21 @@ CREATE TABLE IF NOT EXISTS agence_etapes (
   origine TEXT NOT NULL DEFAULT 'reel', demo INTEGER NOT NULL DEFAULT 0
 );
 CREATE INDEX IF NOT EXISTS agence_etapes_par_opportunite ON agence_etapes (opportunite_id, le);
+CREATE TABLE IF NOT EXISTS agence_etapes_projet (
+  id TEXT PRIMARY KEY, projet_id TEXT NOT NULL, de TEXT, vers TEXT NOT NULL, par TEXT NOT NULL, le TEXT NOT NULL,
+  origine TEXT NOT NULL DEFAULT 'reel', demo INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS agence_etapes_projet_par_projet ON agence_etapes_projet (projet_id, le);
+CREATE TABLE IF NOT EXISTS agence_taches (
+  id TEXT PRIMARY KEY, titre TEXT NOT NULL, responsable TEXT NOT NULL, opportunite_id TEXT, origine TEXT NOT NULL DEFAULT 'manuelle',
+  cree_le TEXT NOT NULL, echeance TEXT, faite_le TEXT, demo INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS agence_taches_par_responsable ON agence_taches (responsable, faite_le);
+CREATE TABLE IF NOT EXISTS agence_demandes (
+  id TEXT PRIMARY KEY, recue_le TEXT NOT NULL, entreprise_id TEXT NOT NULL, contact_id TEXT NOT NULL, opportunite_id TEXT NOT NULL,
+  origine TEXT NOT NULL DEFAULT 'site', message TEXT NOT NULL DEFAULT '', demo INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS agence_demandes_par_date ON agence_demandes (recue_le);
 CREATE TABLE IF NOT EXISTS agence_connaissances (
   id TEXT PRIMARY KEY, titre TEXT NOT NULL, contenu TEXT NOT NULL DEFAULT '', provenance TEXT NOT NULL, observe_le TEXT,
   statut TEXT NOT NULL, couverture TEXT, revision INTEGER NOT NULL DEFAULT 1, demo INTEGER NOT NULL DEFAULT 0
@@ -109,7 +124,7 @@ CREATE TABLE IF NOT EXISTS agence_connaissances (
 export const AGENCE_TABLES = [
   'agence_entreprises', 'agence_contacts', 'agence_offres', 'agence_opportunites', 'agence_activites', 'agence_rdv', 'agence_projets',
   'agence_jalons', 'agence_paiements', 'agence_abonnements', 'agence_couts', 'agence_incidents', 'agence_partenaires',
-  'agence_diagnostics', 'agence_connaissances', 'agence_journal', 'agence_etapes',
+  'agence_diagnostics', 'agence_connaissances', 'agence_journal', 'agence_etapes', 'agence_etapes_projet', 'agence_taches', 'agence_demandes',
 ] as const;
 
 /** Colonnes ajoutées après la première version (variante d'équipe) : auteur et responsable de chaque appel, RDV, opportunité et note. */
@@ -140,6 +155,9 @@ function reprendreAvantM3(db: Db): void {
     INSERT INTO agence_etapes (id, opportunite_id, de, vers, par, le, origine, demo)
       SELECT 'etp-reprise-' || o.id, o.id, NULL, o.etape, COALESCE(o.proprietaire, 'inconnu'), o.maj_le, 'reprise', o.demo
       FROM agence_opportunites o WHERE NOT EXISTS (SELECT 1 FROM agence_etapes e WHERE e.opportunite_id = o.id);
+    INSERT INTO agence_etapes_projet (id, projet_id, de, vers, par, le, origine, demo)
+      SELECT 'etp-reprise-' || p.id, p.id, NULL, p.etape, 'inconnu', p.maj_le, 'reprise', p.demo
+      FROM agence_projets p WHERE NOT EXISTS (SELECT 1 FROM agence_etapes_projet e WHERE e.projet_id = p.id);
   `);
 }
 
@@ -260,6 +278,9 @@ export function agenceRepo(db: Db) {
     connaissances: table(db, 'agence_connaissances', ConnaissanceSchema, { bools: ['demo'], order: 'observe_le DESC' }),
     journal: table(db, 'agence_journal', JournalSchema, { bools: ['demo'], order: 'le DESC, id DESC' }),
     etapes: table(db, 'agence_etapes', EtapeOppSchema, { bools: ['demo'], order: 'le, id' }),
+    etapesProjet: table(db, 'agence_etapes_projet', EtapeProjetSchema, { bools: ['demo'], order: 'le, id' }),
+    taches: table(db, 'agence_taches', TacheSchema, { bools: ['demo'], order: 'cree_le DESC, id' }),
+    demandes: table(db, 'agence_demandes', DemandeSchema, { bools: ['demo'], order: 'recue_le DESC, id' }),
     /** Une écriture groupée (résultat d'appel : activité + contact + RDV) est atomique. */
     transaction<T>(fn: () => T): T {
       return db.transaction(fn)();

@@ -12,6 +12,7 @@ import { getDb } from '@/lib/data';
 import { listerComptes } from '@/lib/comptes';
 import { isFilming } from '@/lib/demo-mode';
 import type { AgenceRepo } from '@/lib/db-ext/agence';
+import { trouverContact, trouverEntreprise } from './doublons';
 import { apresAppel, enOpposition } from './prospection';
 import { ETAPES_VENTE_LABELS, type ActionJournal, type EtapeVente, type ObjetJournal, type ResultatAppel } from './referentiel';
 import type { Contact, Entreprise, Opportunite, Rdv } from './schemas';
@@ -177,42 +178,138 @@ export function enregistrerAppel(input: {
   });
 }
 
+/* ── Entreprises et contacts créés par une automatisation ─────────────────── */
+
+type Provenance = { acteur: string; now: Date; demo: boolean; proprietaire: string; sourceListe: string };
+
+/** L'entreprise existante (même nom, même ville ou même téléphone), sinon une nouvelle, attribuée à `proprietaire`. */
+export function trouverOuCreerEntreprise(
+  r: AgenceRepo,
+  c: { nom: string; ville?: string | null; telephone?: string | null; site?: string | null; niche?: string | null; taille?: string | null },
+  p: Provenance,
+): { entreprise: Entreprise; creee: boolean } {
+  const existante = trouverEntreprise(r.entreprises.all(), c);
+  if (existante) return { entreprise: existante, creee: false };
+  const at = p.now.toISOString();
+  const entreprise = r.entreprises.upsert({
+    id: nouvelId('ent'), nom: c.nom.trim().slice(0, 200), niche: c.niche ?? null, taille: c.taille ?? null, ville: c.ville ?? null, telephone: c.telephone ?? null,
+    site: c.site ?? null, palier: null, notes: '', statutProspection: 'interesse', proprietaire: p.proprietaire, tentatives: 0, prochainRappel: null,
+    sourceListe: p.sourceListe, demo: p.demo, creeLe: at, majLe: at,
+  });
+  journaliser(r, { acteur: p.acteur, action: 'entreprise_cree', objetType: 'entreprise', objetId: entreprise.id, resume: `Entreprise « ${entreprise.nom} » créée (${p.sourceListe})`, now: p.now, demo: p.demo });
+  return { entreprise, creee: true };
+}
+
+/** Le contact existant (même e-mail ou téléphone), sinon un nouveau. « Intéressé » : la personne a demandé à être contactée. */
+export function trouverOuCreerContact(
+  r: AgenceRepo,
+  c: { entrepriseId: string | null; prenom: string; nom: string; fonction?: string | null; email?: string | null; telephone?: string | null },
+  p: Provenance,
+): { contact: Contact; cree: boolean } {
+  const existant = trouverContact(r.contacts.all(), c);
+  if (existant) return { contact: existant, cree: false };
+  const at = p.now.toISOString();
+  const contact = r.contacts.upsert({
+    id: nouvelId('ctc'), entrepriseId: c.entrepriseId, prenom: c.prenom.trim().slice(0, 120), nom: (c.nom.trim() || 'Contact').slice(0, 120), fonction: c.fonction ?? null,
+    telephone: c.telephone ?? null, email: c.email ?? null, notes: '', statutProspection: 'interesse', proprietaire: p.proprietaire, tentatives: 0, prochainRappel: null,
+    sourceListe: p.sourceListe, demo: p.demo, creeLe: at, majLe: at,
+  });
+  journaliser(r, { acteur: p.acteur, action: 'contact_cree', objetType: 'contact', objetId: contact.id, resume: `Contact « ${nomContact(contact)} » créé (${p.sourceListe})`, now: p.now, demo: p.demo });
+  return { contact, cree: true };
+}
+
 /* ── Cal.com ──────────────────────────────────────────────────────────────── */
 
+const WEBMAILS = /(^|\.)(gmail|googlemail|outlook|hotmail|live|msn|yahoo|ymail|icloud|me|orange|wanadoo|free|sfr|neuf|laposte|bbox|gmx|aol|proton|protonmail|pm)\.[a-z.]+$/i;
+
+/** Le domaine d'une adresse professionnelle ; null pour une messagerie grand public (rien à en tirer sur l'entreprise). */
+export function domaineProfessionnel(email: string): string | null {
+  const d = email.split('@')[1]?.trim().toLowerCase();
+  return d && !WEBMAILS.test(d) ? d : null;
+}
+
+/** « Prénom Nom » → { prenom, nom } ; un seul mot reste le nom. */
+function scinderNom(nomInvite: string | null, email: string): { prenom: string; nom: string } {
+  const mots = (nomInvite ?? '').trim().split(/\s+/).filter(Boolean);
+  if (mots.length >= 2) return { prenom: mots[0], nom: mots.slice(1).join(' ') };
+  return { prenom: '', nom: mots[0] ?? email.split('@')[0] };
+}
+
+export type BilanReservations = { crees: number; majs: number; contactsCrees: number; entreprisesCreees: number; opportunitesCreees: number; opportunitesAvancees: number };
+
 /**
- * Applique des réservations Cal.com : un RDV par `uid` (idempotent). Le contact est
- * retrouvé par e-mail ; « pris par » est le propriétaire de prospection du
- * contact, sinon « calcom » ; le responsable est celui de l'opportunité (l'admin par défaut).
+ * Applique des réservations Cal.com. Une réservation = au plus un RDV (clé `uid`) : relue, elle ne met à jour que la date et le statut.
+ * Une réservation nouvelle crée ou retrouve l'entreprise (nom donné par le formulaire, sinon domaine professionnel de l'invité), le contact
+ * (par e-mail) et l'opportunité : une opportunité ouverte du contact passe à « Découverte » si elle était avant, sinon une opportunité est
+ * créée à « Découverte ». « Pris par » est le prospecteur propriétaire du contact (« calcom » quand l'invité s'est inscrit seul) ;
+ * le responsable est celui de l'opportunité (l'admin par défaut). Une réservation annulée qu'on ne connaît pas ne crée rien.
  */
-export function appliquerReservations(reservations: readonly Reservation[], opts: { demo: boolean; now?: Date; acteur?: string }, r: AgenceRepo = repo()) {
+export function appliquerReservations(reservations: readonly Reservation[], opts: { demo: boolean; now?: Date; acteur?: string }, r: AgenceRepo = repo()): BilanReservations {
   const now = opts.now ?? new Date();
-  const contacts = r.contacts.all();
-  let crees = 0;
-  let majs = 0;
+  const acteur = opts.acteur ?? 'calcom';
+  const bilan: BilanReservations = { crees: 0, majs: 0, contactsCrees: 0, entreprisesCreees: 0, opportunitesCreees: 0, opportunitesAvancees: 0 };
   r.transaction(() => {
     for (const b of reservations) {
-      const contact = b.emailInvite ? contacts.find((c) => c.email?.toLowerCase() === b.emailInvite!.toLowerCase()) : undefined;
       const existant = r.rdv.all('WHERE uid_calcom = ?', b.uid)[0];
       if (existant) {
         r.rdv.update(existant.id, { debut: b.debut, statut: b.statut });
-        majs += 1;
+        bilan.majs += 1;
         continue;
       }
-      const opp = contact ? r.opportunites.all('WHERE contact_id = ?', contact.id)[0] : undefined;
-      r.rdv.upsert({
+      if (b.statut === 'annule') continue;
+      const admin = adminParDefaut();
+      let contact = b.emailInvite ? trouverContact(r.contacts.all(), { nom: '', email: b.emailInvite }) : null;
+      const prisPar = contact?.proprietaire ?? 'calcom';
+      if (!contact && b.emailInvite) {
+        const nomEntreprise = b.entreprise ?? (domaineProfessionnel(b.emailInvite) ? `${domaineProfessionnel(b.emailInvite)} (à qualifier)` : null);
+        const prov: Provenance = { acteur, now, demo: opts.demo, proprietaire: admin, sourceListe: 'Réservation Cal.com' };
+        let entrepriseId: string | null = null;
+        if (nomEntreprise) {
+          const e = trouverOuCreerEntreprise(r, { nom: nomEntreprise }, prov);
+          entrepriseId = e.entreprise.id;
+          if (e.creee) bilan.entreprisesCreees += 1;
+        }
+        const { prenom, nom } = scinderNom(b.nomInvite, b.emailInvite);
+        const c = trouverOuCreerContact(r, { entrepriseId, prenom, nom, email: b.emailInvite }, prov);
+        contact = c.contact;
+        if (c.cree) bilan.contactsCrees += 1;
+      }
+      let opp: Opportunite | undefined;
+      if (contact) {
+        const ouverte = r.opportunites.all('WHERE contact_id = ?', contact.id).find((o) => !['gagne', 'perdu', 'pas_maintenant'].includes(o.etape));
+        if (ouverte) {
+          const avant = ['qualification', 'contact', 'echange'].includes(ouverte.etape);
+          opp = avant ? changerEtape(r, ouverte, 'decouverte', acteur, now) : ouverte;
+          if (avant || !ouverte.prochaineAction) {
+            opp = r.opportunites.update(opp.id, { prochaineAction: 'Rendez-vous de découverte', prochaineActionLe: b.debut, majLe: now.toISOString() })!;
+          }
+          if (avant) bilan.opportunitesAvancees += 1;
+        } else {
+          opp = creerOpportunite(r, {
+            titre: nomContact(contact).slice(0, 200) || 'Réservation Cal.com', entrepriseId: contact.entrepriseId, contactId: contact.id, offreCode: null, etape: 'decouverte',
+            montantEstime: null, prochaineAction: 'Rendez-vous de découverte', prochaineActionLe: b.debut, proprietaire: admin, auteur: prisPar, source: 'Cal.com', now, demo: opts.demo,
+          });
+          bilan.opportunitesCreees += 1;
+        }
+      }
+      const rdv = r.rdv.upsert({
         id: nouvelId('rdv'), contactId: contact?.id ?? null, opportuniteId: opp?.id ?? null,
         titre: contact ? b.titre : `${b.titre}${b.nomInvite ? ` · ${b.nomInvite}` : ''}`,
-        debut: b.debut, statut: b.statut, prisPar: contact?.proprietaire ?? 'calcom', prisLe: now.toISOString(),
-        responsable: opp?.proprietaire ?? adminParDefaut(),
+        debut: b.debut, statut: b.statut, prisPar, prisLe: now.toISOString(), responsable: opp?.proprietaire ?? admin,
         source: 'calcom', uidCalcom: b.uid, notes: contact ? '' : 'Invité non retrouvé parmi les contacts', demo: opts.demo,
       });
-      crees += 1;
+      journaliser(r, { acteur: prisPar, action: 'rdv_cree', objetType: 'rdv', objetId: rdv.id, resume: `RDV Cal.com le ${b.debut.slice(0, 10)}${contact ? ` avec ${nomContact(contact)}` : ''}`, now, demo: opts.demo });
+      bilan.crees += 1;
     }
-    if (crees + majs > 0) {
-      journaliser(r, { acteur: opts.acteur ?? 'calcom', action: 'calcom', objetType: 'rdv', resume: `Cal.com : ${crees} RDV créé(s), ${majs} mis à jour`, now, demo: opts.demo });
+    if (bilan.crees + bilan.majs > 0) {
+      journaliser(r, {
+        acteur, action: 'calcom', objetType: 'rdv',
+        resume: `Cal.com : ${bilan.crees} RDV créé(s), ${bilan.majs} déjà connu(s) mis à jour, ${bilan.contactsCrees} contact(s), ${bilan.entreprisesCreees} entreprise(s) et ${bilan.opportunitesCreees} opportunité(s) créé(s), ${bilan.opportunitesAvancees} avancée(s) à Découverte`,
+        now, demo: opts.demo,
+      });
     }
   });
-  return { crees, majs };
+  return bilan;
 }
 
 /* ── Attribution ──────────────────────────────────────────────────────────── */

@@ -14,7 +14,7 @@ import { SESSION_COOKIE } from '@/lib/auth-gate';
 import { changerMotDePasse, creerCompte, fermerComptes } from '@/lib/comptes';
 import { getDb } from '@/lib/data';
 import { seedAgenceDemo } from '@/lib/demo/agence';
-import { ACTIONS_JOURNAL } from '@/lib/agence/referentiel';
+import { ACTIONS_A2, ACTIONS_JOURNAL } from '@/lib/agence/referentiel';
 
 /**
  * Variante d'équipe (M3) : chaque lecture est bornée à la personne connectée côté serveur, chaque écriture porte
@@ -263,7 +263,9 @@ describe('journal d’activité : chaque écriture laisse sa ligne, avec son aut
     expect(r.status).toBe(200);
     expect(dernier('chef-projet', 'mot_de_passe')).toBeTruthy();
     for (const a of ['calcom', 'attribution', 'mot_de_passe']) vues.add(a);
-    expect([...vues].sort()).toEqual([...ACTIONS_JOURNAL].sort());
+    // Les actions de la phase A2 (demandes, tâches, brief, projets, jalons) sont écrites et vérifiées dans tests/automatisations.test.ts
+    // et tests/livraison.test.ts, qui contrôlent aussi qu'aucune n'y manque.
+    expect([...vues].sort()).toEqual([...ACTIONS_JOURNAL].filter((a) => !ACTIONS_A2.includes(a)).sort());
   });
 
   it('chaque ligne du journal a un acteur, une date et un résumé', () => {

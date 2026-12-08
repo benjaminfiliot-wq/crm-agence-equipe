@@ -6,7 +6,7 @@
  */
 import { z } from 'zod';
 import {
-  ACTIONS_JOURNAL, OBJETS_JOURNAL, ORIGINES_ETAPE, ETAPES_LIVRAISON, ETAPES_VENTE, PALIERS, RESULTATS_APPEL, STATUTS_CONNAISSANCE, STATUTS_PROSPECTION, STATUTS_RDV, TYPES_ACTIVITE,
+  ACTIONS_JOURNAL, OBJETS_JOURNAL, ORIGINES_ETAPE, ORIGINES_TACHE, ETAPES_LIVRAISON, ETAPES_VENTE, PALIERS, RESULTATS_APPEL, STATUTS_CONNAISSANCE, STATUTS_PROSPECTION, STATUTS_RDV, TYPES_ACTIVITE,
 } from './referentiel';
 
 const id = z.string().min(1).max(80);
@@ -145,3 +145,23 @@ export const EtapeOppSchema = z.object({
   origine: z.enum(ORIGINES_ETAPE), demo: z.boolean(),
 });
 export type EtapeOpp = z.infer<typeof EtapeOppSchema>;
+
+/** Une ligne du journal des étapes d'un projet de livraison (tableau par étape : qui l'a déplacé, quand). */
+export const EtapeProjetSchema = z.object({
+  id, projetId: id, de: EtapeLivraisonSchema.nullable(), vers: EtapeLivraisonSchema, par: z.string().min(1).max(80), le: iso,
+  origine: z.enum(ORIGINES_ETAPE), demo: z.boolean(),
+});
+export type EtapeProjet = z.infer<typeof EtapeProjetSchema>;
+
+/** Une tâche de suivi, confiée à un responsable. `sans_action_3j` : créée par l'automatisation, au plus une ouverte par opportunité. */
+export const TacheSchema = z.object({
+  id, titre: z.string().min(1).max(300), responsable: z.string().min(1).max(80), opportuniteId: z.string().max(80).nullable(),
+  origine: z.enum(ORIGINES_TACHE), creeLe: iso, echeance: nIso, faiteLe: nIso, demo: z.boolean(),
+});
+export type Tache = z.infer<typeof TacheSchema>;
+
+/** Une demande « Entreprise » reçue du site : son message, et ce qu'elle a créé. Elle est « à traiter » tant que son opportunité est en qualification. */
+export const DemandeSchema = z.object({
+  id, recueLe: iso, entrepriseId: id, contactId: id, opportuniteId: id, origine: z.string().max(80), message: z.string().max(2000), demo: z.boolean(),
+});
+export type Demande = z.infer<typeof DemandeSchema>;

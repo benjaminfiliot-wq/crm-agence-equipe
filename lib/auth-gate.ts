@@ -30,10 +30,11 @@ export const CHANGE_PASSWORD_PATHS = ['/compte/mot-de-passe', '/api/compte/mot-d
 export const OPEN_PATHS = ['/login', '/api/auth/login', '/api/auth/check'] as const;
 
 /** Push endpoints another machine calls with a bearer token instead of a session
- *  (FounderOS merge). Exact paths only. Each route runs lib/push-auth.ts, which
- *  fails closed: no valid token means the same session/loopback rule as here.
+ *  (FounderOS merge). Exact paths only. Plaud: lib/push-auth.ts, which fails closed.
+ *  CRM de l'agence : les demandes du site (jeton CRM_JETON_DEMANDES) et le tic de la boucle de
+ *  planification (secret créé au démarrage du processus) ; chaque route refuse sans son jeton (503/401).
  */
-export const TOKEN_PATHS = ['/api/plaud/ingest'] as const;
+export const TOKEN_PATHS = ['/api/plaud/ingest', '/api/agence/demandes', '/api/agence/cron-interne'] as const;
 
 export function isOpenPath(pathname: string): boolean {
   return (

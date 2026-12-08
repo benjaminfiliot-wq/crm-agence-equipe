@@ -94,8 +94,8 @@ describe('CRM agence', () => {
     try {
       const path = '/api/agence/calcom';
       expect((await lireCalcom(requete(path, chef, {}))).status).toBe(403);
-      expect(await (await lireCalcom(requete(path, admin, {}))).json()).toEqual({ demo: true, crees: 2, majs: 0 });
-      expect(await (await lireCalcom(requete(path, admin, {}))).json()).toEqual({ demo: true, crees: 0, majs: 2 });
+      expect(await (await lireCalcom(requete(path, admin, {}))).json()).toMatchObject({ demo: true, crees: 2, majs: 0 });
+      expect(await (await lireCalcom(requete(path, admin, {}))).json()).toMatchObject({ demo: true, crees: 0, majs: 2, contactsCrees: 0, opportunitesCreees: 0 });
       const rdv = getDb().agence.rdv.all('WHERE uid_calcom = ?', 'demo-cal-1');
       expect(rdv).toHaveLength(1);
       expect(rdv[0]).toMatchObject({ contactId: 'demo-c01', prisPar: 'chef-projet', demo: true });

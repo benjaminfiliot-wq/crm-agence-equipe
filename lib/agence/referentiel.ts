@@ -71,6 +71,7 @@ export const TYPES_ACTIVITE_LABELS: Record<TypeActivite, string> = { appel: 'App
 export const ACTIONS_JOURNAL = [
   'appel', 'note', 'contact_cree', 'contact_maj', 'entreprise_cree', 'entreprise_maj', 'opportunite_cree', 'opportunite_etape',
   'opportunite_maj', 'rdv_cree', 'rdv_maj', 'attribution', 'calcom', 'mot_de_passe',
+  'demande', 'tache_cree', 'tache_faite', 'brief', 'projet_cree', 'projet_etape', 'projet_maj', 'jalon',
 ] as const;
 export type ActionJournal = (typeof ACTIONS_JOURNAL)[number];
 export const ACTIONS_JOURNAL_LABELS: Record<ActionJournal, string> = {
@@ -78,12 +79,21 @@ export const ACTIONS_JOURNAL_LABELS: Record<ActionJournal, string> = {
   entreprise_maj: 'Entreprise modifiée', opportunite_cree: 'Opportunité créée', opportunite_etape: 'Étape d’opportunité',
   opportunite_maj: 'Opportunité modifiée', rdv_cree: 'RDV pris', rdv_maj: 'RDV modifié', attribution: 'Attribution',
   calcom: 'Import Cal.com', mot_de_passe: 'Mot de passe changé',
+  demande: 'Demande reçue du site', tache_cree: 'Tâche créée', tache_faite: 'Tâche faite', brief: 'Brief du matin',
+  projet_cree: 'Projet créé', projet_etape: 'Étape de projet', projet_maj: 'Projet modifié', jalon: 'Jalon',
 };
-export const OBJETS_JOURNAL = ['contact', 'entreprise', 'opportunite', 'rdv', 'activite', 'compte'] as const;
+/** Les actions ajoutées par la phase A2 (automatisations, suivi, livraison) : les tests les vérifient une à une. */
+export const ACTIONS_A2: readonly ActionJournal[] = ['demande', 'tache_cree', 'tache_faite', 'brief', 'projet_cree', 'projet_etape', 'projet_maj', 'jalon'];
+export const OBJETS_JOURNAL = ['contact', 'entreprise', 'opportunite', 'rdv', 'activite', 'compte', 'demande', 'tache', 'projet', 'jalon', 'systeme'] as const;
 export type ObjetJournal = (typeof OBJETS_JOURNAL)[number];
 
 /** Origine d'une ligne du journal des étapes : saisie réelle, ou étape actuelle reprise sans historique antérieur. */
 export const ORIGINES_ETAPE = ['reel', 'reprise'] as const;
+
+/** Origine d'une tâche : saisie à la main, ou créée par l'automatisation « 3 jours sans action ». */
+export const ORIGINES_TACHE = ['manuelle', 'sans_action_3j'] as const;
+export type OrigineTache = (typeof ORIGINES_TACHE)[number];
+export const ORIGINES_TACHE_LABELS: Record<OrigineTache, string> = { manuelle: 'Saisie à la main', sans_action_3j: 'Automatique : 3 jours sans action' };
 
 export const optionsVente = () => opts(ETAPES_VENTE.map((k) => [k, ETAPES_VENTE_LABELS[k]] as const));
 export const optionsLivraison = () => opts(ETAPES_LIVRAISON.map((k) => [k, ETAPES_LIVRAISON_LABELS[k]] as const));
