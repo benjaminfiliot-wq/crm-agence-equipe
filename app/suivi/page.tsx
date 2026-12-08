@@ -16,7 +16,9 @@ export const dynamic = 'force-dynamic';
  * Suivi : les six vues qui disent quoi traiter. Chacune est bornée au périmètre du rôle côté serveur (lib/agence/livraison.ts) ;
  * « Paiements à vérifier » demande la permission « finances » et n'apparaît pas aux autres rôles.
  */
-export default function SuiviPage({ searchParams = {} }: { searchParams?: Record<string, string | string[] | undefined> }) {
+export default function SuiviPage(props: { searchParams?: Record<string, string | string[] | undefined> }) {
+  // `props?` : le test de fumée rend chaque page sans aucun argument (un paramètre par défaut fausserait les types de page de Next).
+  const searchParams = props?.searchParams ?? {};
   const { u, r, demo } = contextePage('crm');
   const nom = nomsPersonnes();
   const personne = personneDePage(u, searchParams);

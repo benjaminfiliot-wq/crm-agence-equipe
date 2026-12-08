@@ -53,6 +53,7 @@ const PAGES: PageEntry[] = [
   { file: 'offres/page.tsx', load: () => import('@/app/offres/page') },
   { file: 'opportunites/page.tsx', load: () => import('@/app/opportunites/page'), props: {} },
   { file: 'projets/page.tsx', load: () => import('@/app/projets/page') },
+  { file: 'suivi/page.tsx', load: () => import('@/app/suivi/page') },
   { file: 'prospection/page.tsx', load: () => import('@/app/prospection/page'), props: {} },
   { file: 'rdv/page.tsx', load: () => import('@/app/rdv/page'), props: {} },
   { file: 'appels/page.tsx', load: () => import('@/app/appels/page'), props: {} },

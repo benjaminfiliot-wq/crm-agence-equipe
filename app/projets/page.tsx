@@ -14,7 +14,9 @@ export const dynamic = 'force-dynamic';
  * par étape, les jalons, les blocages, les incidents et le journal des changements d'étape. Borné au périmètre : un prospecteur
  * ne voit que les projets de ses dossiers, en lecture seule. Aucun montant ici (paiements et coûts : Finances, admin).
  */
-export default function ProjetsPage({ searchParams = {} }: { searchParams?: Record<string, string | string[] | undefined> }) {
+export default function ProjetsPage(props: { searchParams?: Record<string, string | string[] | undefined> }) {
+  // `props?` : le test de fumée rend chaque page sans aucun argument (un paramètre par défaut fausserait les types de page de Next).
+  const searchParams = props?.searchParams ?? {};
   const { u, r, demo } = contextePage('projets');
   const nom = nomsPersonnes();
   const personne = personneDePage(u, searchParams);

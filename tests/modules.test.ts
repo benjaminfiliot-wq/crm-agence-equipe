@@ -51,8 +51,8 @@ describe('modules', () => {
     const items = visibleGroups(off).flatMap((g) => g.items.map((i) => i.href));
     for (const h of off) expect(items).not.toContain(h);
     expect(digitViewsFor([])).toEqual(DIGIT_VIEWS);
-    expect(digitViewsFor(off)).toEqual(['/', '/appels', '/inbox', '/entreprises', '/contacts', '/opportunites', '/funnel', '/rdv', '/offres']);
-    expect(navTooltip('/funnel', 'full', off)?.digit).toBe(7);
+    expect(digitViewsFor(off)).toEqual(['/', '/appels', '/inbox', '/entreprises', '/contacts', '/opportunites', '/suivi', '/funnel', '/rdv']);
+    expect(navTooltip('/funnel', 'full', off)?.digit).toBe(8);
     const growth = ['/equipe', '/journal', '/finances'];
     expect(visibleGroups(growth).some((g) => g.id === 'growth')).toBe(false);
   });
