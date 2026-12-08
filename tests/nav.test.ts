@@ -24,7 +24,7 @@ describe('navigation du CRM', () => {
 
   test('exact items per group', () => {
     expect(hrefsOf('command')).toEqual(['/', '/prospection', '/appels', '/inbox']);
-    expect(hrefsOf('revenue')).toEqual(['/entreprises', '/contacts', '/opportunites', '/funnel', '/rdv', '/offres']);
+    expect(hrefsOf('revenue')).toEqual(['/entreprises', '/contacts', '/opportunites', '/suivi', '/funnel', '/rdv', '/offres']);
     expect(hrefsOf('workforce')).toEqual(['/projets', '/tasks', '/clients']);
     expect(hrefsOf('growth')).toEqual(['/equipe', '/journal', '/finances']);
     expect(hrefsOf('knowledge')).toEqual(['/knowledge', '/connaissances']);
@@ -75,7 +75,7 @@ describe('navigation du CRM', () => {
 describe('digit shortcuts', () => {
   test('1–9: les premières vues visibles', () => {
     expect(DIGIT_VIEWS).toEqual([
-      '/', '/prospection', '/appels', '/inbox', '/entreprises', '/contacts', '/opportunites', '/funnel', '/rdv',
+      '/', '/prospection', '/appels', '/inbox', '/entreprises', '/contacts', '/opportunites', '/suivi', '/funnel',
     ]);
     expect(DIGIT_VIEWS).not.toContain('/creative-engine');
   });
@@ -133,6 +133,7 @@ describe('command palette mirrors the nav (S12 FR-3, C34)', () => {
     expect(top('funnel')).toBe('/funnel');
     expect(top('rappels')).toBe('/prospection');
     expect(top('paiements')).toBe('/finances');
+    expect(top('incidents')).toBe('/suivi');
     expect(top('settings')).toBe('/setup');
   });
 
@@ -168,7 +169,7 @@ describe('palette action commands (S09 FR-15)', () => {
 describe('sidebar tooltips (S09 FR-14, S12 §4.4)', () => {
   test('rail: the first item of a titled group names its group; digit chips follow DIGIT_VIEWS', () => {
     expect(navTooltip('/entreprises', 'rail')).toEqual({ group: 'Ventes', label: 'Entreprises', digit: 5 });
-    expect(navTooltip('/funnel', 'rail')).toEqual({ group: null, label: 'Funnel', digit: 8 });
+    expect(navTooltip('/funnel', 'rail')).toEqual({ group: null, label: 'Funnel', digit: 9 });
     expect(navTooltip('/', 'rail')).toEqual({ group: null, label: "Aujourd'hui", digit: 1 });
     expect(navTooltip('/adpilot', 'rail')).toBeNull();
     expect(navTooltip('/funnel', 'full')?.group).toBeNull();

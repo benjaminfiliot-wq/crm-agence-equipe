@@ -45,13 +45,14 @@ export function aPermission(role: Role | null | undefined, p: Permission): boole
 
 /** Pages ouvertes au rôle prospection-rdv (préfixes exacts ou sous-chemins). */
 export const PAGES_PROSPECTION: readonly string[] = [
-  '/', '/prospection', '/appels', '/entreprises', '/contacts', '/opportunites', '/rdv', '/journal', '/tasks', '/funnel', '/offres', '/projets', '/compte', '/interdit',
+  '/', '/prospection', '/appels', '/entreprises', '/contacts', '/opportunites', '/rdv', '/journal', '/tasks', '/funnel', '/offres', '/projets', '/suivi', '/compte', '/interdit',
 ];
 
 /** Routes d'API ouvertes au rôle prospection-rdv (toutes méthodes, sauf `LECTURE_SEULE`). */
 export const API_PROSPECTION: readonly string[] = [
   '/api/agence/entreprises', '/api/agence/contacts', '/api/agence/opportunites', '/api/agence/activites', '/api/agence/rdv',
-  '/api/agence/appels', '/api/agence/journal', '/api/agence/offres', '/api/agence/projets', '/api/tasks', '/api/compte', '/api/auth/logout',
+  '/api/agence/appels', '/api/agence/journal', '/api/agence/offres', '/api/agence/projets', '/api/agence/taches', '/api/agence/brief', '/api/agence/vues',
+  '/api/tasks', '/api/compte', '/api/auth/logout',
 ];
 
 /** Sous-ensemble en lecture seule pour prospection-rdv. */

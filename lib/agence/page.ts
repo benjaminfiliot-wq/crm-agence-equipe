@@ -18,7 +18,7 @@ export function contextePage(permission: Permission): { u: Utilisateur; demo: bo
   return { u, demo: isFilming(), r: repo() };
 }
 
-const NOMS_CONNUS: Record<string, string> = { directeur: 'Directeur', 'chef-projet': 'Chef de projet', commercial: 'Commercial', calcom: 'Cal.com' };
+const NOMS_CONNUS: Record<string, string> = { directeur: 'Directeur', 'chef-projet': 'Chef de projet', commercial: 'Commercial', calcom: 'Cal.com', site: 'Site (demande entrante)', systeme: 'Automatique' };
 
 /** Nom affiché d'un identifiant (compte connu, sinon un nom par défaut). */
 export function nomsPersonnes(): (identifiant: string | null | undefined) => string {

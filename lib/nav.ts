@@ -33,6 +33,7 @@ import {
   History,
   PhoneOutgoing,
   UsersRound,
+  ClipboardCheck,
   type LucideIcon,
 } from 'lucide-react';
 
@@ -91,6 +92,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { href: '/entreprises', label: 'Entreprises', icon: Building2, keywords: 'sociétés comptes prospects artisans grossistes companies' },
       { href: '/contacts', label: 'Contacts', icon: Contact, keywords: 'personnes interlocuteurs fiche contact people' },
       { href: '/opportunites', label: 'Opportunités', icon: Handshake, keywords: 'pipeline vente deals affaires devis propositions' },
+      { href: '/suivi', label: 'Suivi', icon: ClipboardCheck, keywords: 'suivi vues sans prochaine action réponses non traitées devis projets bloqués incidents ouverts' },
       { href: '/funnel', label: 'Funnel', icon: Filter, keywords: 'entonnoir pipeline étapes conversion funnel' },
       { href: '/rdv', label: 'Rendez-vous', icon: CalendarDays, keywords: 'rdv cal.com agenda réservations rendez-vous' },
       { href: '/offres', label: 'Offres', icon: Package, keywords: 'catalogue offres niveaux sur mesure outil' },

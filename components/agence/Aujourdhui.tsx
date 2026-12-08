@@ -1,7 +1,11 @@
 import Link from 'next/link';
 import { PhoneCall } from 'lucide-react';
 import { Chip, InsightCard, LEmpty, LSampleChip, MeterStack, Pressable, SlabCard, SlabTitle } from '@/components/legacy';
+import { BoutonTache } from '@/components/agence/ActionsSuivi';
 import { contextePage, nomsPersonnes } from '@/lib/agence/page';
+import { briefDe } from '@/lib/agence/automatisations';
+import { donneesSuivi } from '@/lib/agence/livraison';
+import { resumeBrief } from '@/lib/agence/suivi';
 import { adminParDefaut } from '@/lib/agence/service';
 import { activiteEstA, contactEstA, dePersonne, estAdmin, opportuniteEstA, rdvEstA } from '@/lib/agence/perimetre';
 import { listeDuJour, rappelsEnRetard, rdvPrisCetteSemaine } from '@/lib/agence/prospection';
@@ -42,10 +46,12 @@ export function Aujourdhui() {
   const debutJour = new Date(now.getFullYear(), now.getMonth(), now.getDate()).toISOString();
   const appelsEquipe = dePersonne(r.activites.all("WHERE type = 'appel' AND le >= ?", debutJour), portee, activiteEstA);
   const admin = aPermission(u.role, 'finances');
-  const projets = r.projets.all();
-  const bloques = projets.filter((p) => p.bloque);
-  const paiements = admin ? r.paiements.all() : [];
-  const aVerifier = paiements.filter((p) => p.aVerifier);
+  const acteur = { identifiant: u.identifiant, role: u.role };
+  const suivi = donneesSuivi(r, acteur, null);
+  const bloques = suivi.projets.filter((p) => p.bloque);
+  const incidentsOuverts = suivi.incidents.filter((i) => !i.closLe);
+  const aVerifier = suivi.paiements.filter((p) => p.aVerifier);
+  const brief = briefDe(r, acteur, null, now);
   const contactsParId = new Map(contacts.map((c) => [c.id, c]));
   const maxEtape = Math.max(1, ...ETAPES_VENTE_OUVERTES.map((e) => ouvertes.filter((o) => o.etape === e).length));
 
@@ -65,6 +71,45 @@ export function Aujourdhui() {
         }
       />
       <div className="l-stack">
+        <SlabCard title="Brief du matin" sub={resumeBrief(brief)} i={0}>
+          {brief.total === 0 ? (
+            <LEmpty>Rien d’urgent ce matin.</LEmpty>
+          ) : (
+            <ul className="l-rows l-card-body">
+              {brief.demandes.map(({ demande, opportunite, entreprise }) => (
+                <li key={demande.id} className="l-ag-tile">
+                  <Chip tone="warn">Demande du site</Chip> <Link className="l-link" href={`/opportunites?vue=toutes#${opportunite.id}`}>{entreprise?.nom ?? opportunite.titre}</Link>
+                  <span className="l-sub-line">reçue {dateHeure(demande.recueLe)}{demande.message ? ` · ${demande.message.slice(0, 160)}` : ''}</span>
+                </li>
+              ))}
+              {brief.rappelsEnRetard.slice(0, 5).map((c) => (
+                <li key={c.id} className="l-ag-tile">
+                  <Chip tone="err">Rappel en retard</Chip> <Link className="l-link" href={`/contacts/${c.id}`}>{c.prenom} {c.nom}</Link>
+                  <span className="l-sub-line">prévu {dateHeure(c.prochainRappel)} · {nom(c.proprietaire)}</span>
+                </li>
+              ))}
+              {brief.rdvDuJour.map((x) => (
+                <li key={x.id} className="l-ag-tile">
+                  <Chip>RDV aujourd’hui</Chip> {dateHeure(x.debut)} · {x.titre}
+                  <span className="l-sub-line">pris par {nom(x.prisPar)} · responsable {nom(x.responsable)}</span>
+                </li>
+              ))}
+              {brief.sansProchaineAction.slice(0, 5).map((o) => (
+                <li key={o.id} className="l-ag-tile">
+                  <Chip tone="warn">Sans prochaine action</Chip> <Link className="l-link" href={`/opportunites?vue=sans-action#${o.id}`}>{o.titre}</Link>
+                  <span className="l-sub-line">{ETAPES_VENTE_LABELS[o.etape]} · responsable {nom(o.proprietaire)}</span>
+                </li>
+              ))}
+              {brief.taches.slice(0, 6).map((t) => (
+                <li key={t.id} className="l-ag-tile">
+                  <Chip>Tâche</Chip> {t.titre}
+                  <span className="l-sub-line">{estAdmin(u) ? `pour ${nom(t.responsable)} · ` : ''}créée {dateHeure(t.creeLe)}{t.origine === 'sans_action_3j' ? ' · automatique (3 jours sans action)' : ''}</span>
+                  <BoutonTache id={t.id} />
+                </li>
+              ))}
+            </ul>
+          )}
+        </SlabCard>
         <dl className="l-strip" style={{ margin: '0 24px' }}>
           <div><dt>Ma liste du jour</dt><dd>{liste.length}</dd></div>
           <div><dt>Rappels en retard</dt><dd>{retard.length}</dd></div>
@@ -120,12 +165,13 @@ export function Aujourdhui() {
           </SlabCard>
           <SlabCard title="À traiter" sub="vues de l’agence" action={<Pressable href="/opportunites">Pipeline</Pressable>} i={4}>
             <ul className="l-rows l-card-body">
-              <li className="l-ag-tile"><Link className="l-link" href="/opportunites?vue=sans-action">Sans prochaine action</Link> <Chip tone={sansAction.length ? 'warn' : 'ok'}>{sansAction.length}</Chip></li>
-              <li className="l-ag-tile"><Link className="l-link" href="/opportunites?vue=reponses">Réponses non traitées</Link> <Chip tone={reponses.length ? 'warn' : 'ok'}>{reponses.length}</Chip></li>
-              <li className="l-ag-tile"><Link className="l-link" href="/opportunites?vue=devis">Devis</Link> <Chip>{devis.length}</Chip></li>
-              <li className="l-ag-tile"><Link className="l-link" href="/projets">Projets bloqués</Link> <Chip tone={bloques.length ? 'err' : 'ok'}>{bloques.length}</Chip></li>
+              <li className="l-ag-tile"><Link className="l-link" href="/suivi?vue=sans-action">Sans prochaine action</Link> <Chip tone={sansAction.length ? 'warn' : 'ok'}>{sansAction.length}</Chip></li>
+              <li className="l-ag-tile"><Link className="l-link" href="/suivi?vue=reponses">Réponses non traitées</Link> <Chip tone={reponses.length ? 'warn' : 'ok'}>{reponses.length}</Chip></li>
+              <li className="l-ag-tile"><Link className="l-link" href="/suivi?vue=devis">Devis en attente</Link> <Chip>{devis.length}</Chip></li>
+              <li className="l-ag-tile"><Link className="l-link" href="/suivi?vue=projets-bloques">Projets bloqués</Link> <Chip tone={bloques.length ? 'err' : 'ok'}>{bloques.length}</Chip></li>
+              <li className="l-ag-tile"><Link className="l-link" href="/suivi?vue=incidents">Incidents ouverts</Link> <Chip tone={incidentsOuverts.length ? 'warn' : 'ok'}>{incidentsOuverts.length}</Chip></li>
               {admin && (
-                <li className="l-ag-tile"><Link className="l-link" href="/finances">Paiements à vérifier</Link> <Chip tone={aVerifier.length ? 'warn' : 'ok'}>{aVerifier.length}</Chip>{aVerifier.length > 0 && <span className="l-sub-line">{euros(aVerifier.reduce((s, p) => s + p.montant, 0))} en attente de contrôle</span>}</li>
+                <li className="l-ag-tile"><Link className="l-link" href="/suivi?vue=paiements">Paiements à vérifier</Link> <Chip tone={aVerifier.length ? 'warn' : 'ok'}>{aVerifier.length}</Chip>{aVerifier.length > 0 && <span className="l-sub-line">{euros(aVerifier.reduce((s, p) => s + p.montant, 0))} en attente de contrôle</span>}</li>
               )}
             </ul>
           </SlabCard>
