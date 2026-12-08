@@ -55,6 +55,8 @@ export const INTEGRATIONS: Integration[] = [
   // Scheduling
   { slug: 'googlecalendar', name: 'Google Calendar', tagline: 'Events & availability', category: 'Scheduling', connectorId: 'calendar', popular: true, envKeys: [] },
   { slug: 'calendly', name: 'Calendly', tagline: 'Booking links', category: 'Scheduling' },
+  // CRM de l'agence : lecture des réservations du lien de réservation de l’agence, sans webhook public (lib/connectors/calcom.ts).
+  { slug: 'calcom', name: 'Cal.com', tagline: 'Réservations → RDV du CRM', category: 'Scheduling', connectorId: 'calcom', envKeys: ['CALCOM_API_KEY'] },
   { slug: 'caldotcom', name: 'Cal.com', tagline: 'Open scheduling', category: 'Scheduling' },
   { slug: 'googlemeet', name: 'Google Meet', tagline: 'Video calls', category: 'Scheduling' },
 

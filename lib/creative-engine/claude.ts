@@ -1,5 +1,20 @@
 import type { ZodTypeAny, z } from 'zod';
-import { extractReplyText } from '@/app/api/workflows/draft/logic';
+
+/** Extrait le texte de la réponse d'une enveloppe JSON de la CLI `claude -p --output-format json` ;
+ *  à défaut, la sortie entière est la réponse. */
+function extractReplyText(stdout: string): string {
+  const trimmed = stdout.trim();
+  try {
+    const envelope = JSON.parse(trimmed) as { result?: unknown; message?: unknown } | null;
+    if (envelope && typeof envelope === 'object') {
+      if (typeof envelope.result === 'string') return envelope.result;
+      if (typeof envelope.message === 'string') return envelope.message;
+    }
+  } catch {
+    // pas une enveloppe JSON : la sortie est la réponse elle-même
+  }
+  return trimmed;
+}
 
 /**
  * Strict-JSON exchanges with the local `claude` CLI, the same engine the

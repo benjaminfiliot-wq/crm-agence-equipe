@@ -21,6 +21,7 @@ import { SetupFilming } from '@/components/SetupFilming';
 import { dataDir, filmingMode } from '@/lib/paths';
 import { getModulesOff } from '@/lib/modules-server';
 import { ModulesClassic, ModulesG } from '@/components/setup/Modules';
+import { ComptesCrm } from '@/components/agence/ComptesCrm';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -151,6 +152,16 @@ export default async function SetupPage() {
           Who can open this OS. Without a password it answers only on this machine; with one, every device signs in.
         </p>
         <SetupSecurity configured={isConfigured()} />
+      </section>
+
+      {/* CRM de l'agence : les comptes nominatifs et leurs rôles (lib/comptes.ts, lib/agence/droits.ts). */}
+      <section id="security-comptes" className="mb-10 max-w-[860px]">
+        <Label rule>Comptes du CRM</Label>
+        <p className="mb-3 mt-2 text-[12.5px] text-os-dim">
+          Un compte admin, et des prospecteurs au rôle « Prospection et RDV » (aucun accès aux finances, coûts, fourchettes, marges, réglages ni
+          intégrations, vérifié par le serveur).
+        </p>
+        <ComptesCrm />
       </section>
 
       <div className="max-w-[860px] space-y-10">

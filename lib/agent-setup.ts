@@ -38,7 +38,7 @@ export const AGENT_SETUPS: AgentSetup[] = [
     blurb: 'IMAP triage across the inboxes. Needs the the verified sender app password.',
     steps: [
       { kind: 'env', envVar: 'INBOX_1_HOST', label: 'Inbox 1 host', hint: 'imap.gmail.com' },
-      { kind: 'env', envVar: 'INBOX_1_USER', label: 'Inbox 1 user', hint: 'you@yourdomain.com' },
+      { kind: 'env', envVar: 'INBOX_1_USER', label: 'Inbox 1 user', hint: 'you@yourdomain.example' },
       {
         kind: 'env',
         envVar: 'INBOX_1_PASS',
@@ -52,7 +52,7 @@ export const AGENT_SETUPS: AgentSetup[] = [
     blurb: 'The unified comms lead. Wakes up once at least one inbox slot is keyed.',
     steps: [
       { kind: 'env', envVar: 'INBOX_1_HOST', label: 'Inbox 1 host', hint: 'imap.gmail.com' },
-      { kind: 'env', envVar: 'INBOX_1_USER', label: 'Inbox 1 user', hint: 'you@yourdomain.com' },
+      { kind: 'env', envVar: 'INBOX_1_USER', label: 'Inbox 1 user', hint: 'you@yourdomain.example' },
       { kind: 'env', envVar: 'INBOX_1_PASS', label: 'Inbox 1 app password' },
     ],
   },

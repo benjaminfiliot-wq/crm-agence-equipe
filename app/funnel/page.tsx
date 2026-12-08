@@ -1,158 +1,121 @@
-/**
- * /funnel — the pipeline dashboard. Data path: Attio ∪ GHL live when keyed,
- * else the local DB. A blank install renders honest and empty; ?sample=1
- * previews the page on a badged sample set.
- */
-import { getDb } from '@/lib/data';
-import { attentionQueue, splitFunnelJourneys } from '@/lib/funnel';
-import { attioFunnelJourneys } from '@/lib/funnel-live';
-import { ghlFunnelJourneys } from '@/lib/funnel-ghl';
-import { mergeTrakyoTouches, trakyoTouches } from '@/lib/funnel-trakyo';
-import { attioStatus } from '@/lib/connectors/attio';
-import { ghlStatus } from '@/lib/connectors/ghl';
-import { trakyoKey, trakyoStatus } from '@/lib/connectors/trakyo';
-import { channelAnalytics, type ChannelsCard } from '@/lib/funnel-channels';
-import { metaAdsStatus } from '@/lib/connectors/meta-ads';
-import { cachedStatus } from '@/lib/connectors';
-import { setupHrefFor } from '@/lib/integrations-catalog';
-import { FunnelStageSchema, FunnelVentureSchema } from '@/lib/schemas';
-import { FunnelDashboard, type DashboardConnector, type DashboardProps } from '@/components/funnel/FunnelDashboard';
-import { FunnelDashboardG } from '@/components/funnel/FunnelDashboardG';
-import { getAppearance } from '@/lib/appearance-server';
-import { treeFor } from '@/lib/appearance';
-import {
-  COMPARES,
-  GRAINS,
-  LANES,
-  PERIOD_IDS,
-  VIEWS,
-  oneOf,
-  type Compare,
-  type DashboardInitial,
-  type Grain,
-  type Lane,
-  type Period,
-  type View,
-} from '@/components/funnel/state';
-import { sampleFunnelJourneys } from '@/components/funnel/sample';
-import { readVentures } from '@/lib/ventures-store';
-import { filmingMode } from '@/lib/paths';
+import Link from 'next/link';
+import { Chip, LEmpty, LSampleChip, MeterStack, SlabCard, SlabTitle, BigStat } from '@/components/legacy';
+import { FiltrePersonne } from '@/components/agence/FiltrePersonne';
+import { contextePage, nomsPersonnes, personneDePage } from '@/lib/agence/page';
+import { calculerFunnel } from '@/lib/agence/funnel';
+import { aPermission } from '@/lib/agence/droits';
+import { dePersonne, opportuniteEstA } from '@/lib/agence/perimetre';
+import { ETAPES_VENTE_LABELS, dateCourte, dateHeure, euros } from '@/lib/agence/referentiel';
+import { opportunitePour } from '@/lib/agence/service';
 
+export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-export default async function FunnelDashboardPage({
-  searchParams,
-}: {
-  searchParams?: {
-    venture?: string;
-    stage?: string;
-    view?: string;
-    period?: string;
-    grain?: string;
-    compare?: string;
-    lane?: string;
-    lead?: string;
-    sample?: string;
-  };
-}) {
-  const ventureParsed = FunnelVentureSchema.safeParse(searchParams?.venture);
-  const venture = ventureParsed.success ? ventureParsed.data : undefined;
-  const stageParsed = FunnelStageSchema.safeParse(searchParams?.stage);
-  const initialStage = stageParsed.success ? stageParsed.data : undefined;
-  const initial: DashboardInitial = {
-    stage: initialStage,
-    view: oneOf<View>(VIEWS, searchParams?.view),
-    period: oneOf<Period>(PERIOD_IDS, searchParams?.period),
-    grain: oneOf<Grain>(GRAINS, searchParams?.grain),
-    compare: oneOf<Compare>(COMPARES, searchParams?.compare),
-    lane: oneOf<Lane>(LANES, searchParams?.lane),
-    lead: searchParams?.lead || undefined,
-  };
-  const now = new Date();
-
-  // Every live read at once (perf, SPEC 4.1 a5): the two CRM pulls, Trakyo and the four source
-  // chips. Each is a cached real result (lib/swr.ts) or, on a cold server, one real call.
-  const [attioLive, ghlLive, trakyoEvents, [attio, ghl, trakyo, metaAds]] = await Promise.all([
-    attioFunnelJourneys(now),
-    ghlFunnelJourneys(now),
-    trakyoTouches(),
-    Promise.all([
-      cachedStatus('attio', attioStatus),
-      cachedStatus('ghl', ghlStatus),
-      cachedStatus('trakyo', trakyoStatus),
-      cachedStatus('meta-ads', metaAdsStatus),
-    ]),
-  ]);
-  const liveJourneys = [...(attioLive?.journeys ?? []), ...(ghlLive?.journeys ?? [])];
-  const isLive = liveJourneys.length > 0;
-  const liveLabel = [
-    attioLive && attioLive.journeys.length > 0 ? `Attio ${attioLive.total}` : null,
-    ghlLive && ghlLive.journeys.length > 0 ? `GHL ${ghlLive.total}` : null,
-  ]
-    .filter(Boolean)
-    .join(' + ');
-
-  // Trakyo first touches (F7) replace the synthetic first touch on live and local journeys alike.
-  let all = isLive
-    ? mergeTrakyoTouches(liveJourneys, trakyoEvents).filter((j) => !venture || j.venture === venture)
-    : mergeTrakyoTouches(getDb().funnel.journeys(venture), trakyoEvents);
-  let source: { kind: 'live' | 'db' | 'sample'; label: string } = isLive
-    ? { kind: 'live', label: liveLabel }
-    : { kind: 'db', label: 'local' };
-  const emptyDb = !isLive && all.length === 0;
-  if (emptyDb && searchParams?.sample === '1') {
-    // Opt-in preview on a blank install: a clearly badged sample set. The
-    // default stays honest and empty.
-    all = sampleFunnelJourneys(now, venture ?? readVentures()[0]?.id ?? 'default');
-    source = { kind: 'sample', label: 'sample' };
-  }
-
-  const { active, archived } = splitFunnelJourneys(all, now);
-  const attention = attentionQueue(active, now);
-
-  // Channel analytics (F7): attribution needs Trakyo, so unkeyed is Not configured, except the
-  // badged ?sample=1 preview and Filming, whose journeys carry their own fixture first touches.
-  const trakyoSetup = setupHrefFor('trakyo');
-  const trakyoKeyed = Boolean(trakyoKey());
-  const fixture = source.kind === 'sample' || filmingMode();
-  const channels: ChannelsCard =
-    trakyoKeyed || fixture
-      ? { state: 'ready', sample: fixture, analytics: channelAnalytics([...active, ...archived]), setupHref: trakyoSetup }
-      : { state: 'not_configured', setupHref: trakyoSetup };
-
-  const connectors: DashboardConnector[] = [
-    { ...pick(attio), count: attioLive?.journeys.length ? attioLive.total : undefined },
-    { ...pick(ghl), count: ghlLive?.journeys.length ? ghlLive.total : undefined },
-    pick(trakyo),
-    pick(metaAds),
-  ];
-
-  // Two trees, one fetch (glados-ui SPEC X5): the new style renders FunnelDashboardG.
-  const props: DashboardProps = {
-    journeys: active,
-    archived,
-    nowIso: now.toISOString(),
-    source,
-    connectors,
-    pushNow: attention.pushNow.map((j) => j.id),
-    saveNow: attention.saveNow.map((j) => j.id),
-    initial,
-    sampleOffer: emptyDb && source.kind !== 'sample',
-    channels,
-    // Filming: the studio route answers a badged empty workspace (app/api/trakyo/links), never a live call.
-    trakyo: { configured: trakyoKeyed || filmingMode(), setupHref: trakyoSetup },
-  };
-  if (treeFor(getAppearance(), '/funnel') === 'glados') return <FunnelDashboardG {...props} />;
-  return <FunnelDashboard {...props} />;
-}
-
-/** Source chip: connected chips show the detail; down chips link to their connect flow. */
-function pick(status: { id: string; name: string; state: string; detail: string }): DashboardConnector {
-  return {
-    id: status.id,
-    name: status.name,
-    ok: status.state === 'connected',
-    detail: status.detail,
-    href: setupHrefFor(status.id),
-  };
+/**
+ * Funnel commercial de l'agence : calculé sur le journal des étapes des opportunités — chaque
+ * changement d'étape y laisse une ligne datée avec son auteur — et non sur une projection. L'admin voit
+ * toute l'équipe, ou une personne ; un prospecteur ne voit que ses opportunités.
+ */
+export default function FunnelPage({ searchParams = {} }: { searchParams?: Record<string, string | string[] | undefined> }) {
+  const { u, r, demo } = contextePage('crm');
+  const nom = nomsPersonnes();
+  const personne = personneDePage(u, searchParams);
+  const opps = dePersonne(r.opportunites.all(), personne, opportuniteEstA).map((o) => opportunitePour(u.role, o));
+  const f = calculerFunnel(opps, r.etapes.all(), { montants: aPermission(u.role, 'fourchettes') });
+  const max = Math.max(1, ...f.lignes.map((l) => l.atteintes));
+  const cols = 'minmax(0, 1.2fr) 110px 110px 130px 110px';
+  return (
+    <div data-l="Funnel" className="l-page">
+      <SlabTitle
+        eyebrow="VENTES · FUNNEL"
+        title="Funnel commercial"
+        meta={`${f.ouvertes} ouverte${f.ouvertes > 1 ? 's' : ''} · ${f.gagnees} gagnée${f.gagnees > 1 ? 's' : ''} · ${f.perdues} perdue${f.perdues > 1 ? 's' : ''}${personne ? ` · ${nom(personne)}` : ''}`}
+        right={demo ? <LSampleChip label="DÉMO" /> : undefined}
+      />
+      <div className="l-stack">
+        <dl className="l-strip" style={{ margin: '0 24px' }}>
+          <div><dt>Ouvertes</dt><dd>{f.ouvertes}</dd></div>
+          <div><dt>Gagnées</dt><dd>{f.gagnees}</dd></div>
+          <div><dt>Perdues</dt><dd>{f.perdues}</dd></div>
+          <div><dt>Pas maintenant</dt><dd>{f.pasMaintenant}</dd></div>
+        </dl>
+        <SlabCard title="Entonnoir" sub="opportunités qui ont atteint l’étape, ou une étape plus avancée · d’après le journal des étapes" i={1}>
+          <FiltrePersonne chemin="/funnel" courante={personne} params={searchParams} />
+          {f.avecHistorique === 0 ? (
+            <LEmpty>
+              Aucune opportunité avec historique d’étapes pour l’instant. Le journal se remplit à chaque création ou changement d’étape.
+            </LEmpty>
+          ) : (
+            <>
+              <div className="l-card-body">
+                <MeterStack
+                  dense
+                  meters={f.lignes.map((l) => ({
+                    label: ETAPES_VENTE_LABELS[l.etape],
+                    frac: l.atteintes / max,
+                    display: `${l.atteintes}${l.passage != null ? ` · ${l.passage} %` : ''}`,
+                  }))}
+                  empty="Aucune étape atteinte."
+                  foot={`${f.avecHistorique} opportunité${f.avecHistorique > 1 ? 's' : ''} avec historique${f.journalDepuis ? ` · journal depuis le ${dateCourte(f.journalDepuis)}` : ''}`}
+                />
+              </div>
+              <div className="l-ag-table" style={{ ['--l-ag-cols' as string]: cols }}>
+                <div className="l-ag-tr l-ag-th">
+                  <span>Étape</span>
+                  <span>Ont atteint</span>
+                  <span>Passage depuis l’étape précédente</span>
+                  <span>Durée médiane dans l’étape</span>
+                  <span>Y sont maintenant</span>
+                </div>
+                {f.lignes.map((l) => (
+                  <div key={l.etape} className="l-ag-tr">
+                    <span>{ETAPES_VENTE_LABELS[l.etape]}</span>
+                    <span className="l-num">{l.atteintes}</span>
+                    <span className="l-num">{l.passage == null ? '—' : `${l.passage} %`}</span>
+                    <span className="l-num">{l.joursMedian == null ? 'pas encore mesurée' : `${String(l.joursMedian).replace('.', ',')} j`}</span>
+                    <span className="l-num">{l.enCours}</span>
+                  </div>
+                ))}
+              </div>
+            </>
+          )}
+          {f.sansHistorique > 0 && (
+            <p className="l-ag-note">
+              {f.sansHistorique} opportunité{f.sansHistorique > 1 ? 's' : ''} reprise{f.sansHistorique > 1 ? 's' : ''} d’avant le journal des étapes : leur étape
+              actuelle est connue, pas leur parcours. Elles sont exclues des taux de passage plutôt que supposées.
+            </p>
+          )}
+        </SlabCard>
+        {f.montantOuvert != null && (
+          <SlabCard title="Montant estimé en cours" sub="admin seulement · hypothèse interne, jamais un montant de proposition" i={2}>
+            <div className="l-card-body">
+              <BigStat display={euros(f.montantOuvert)} size={30} caption="somme des montants estimés des opportunités ouvertes" />
+            </div>
+          </SlabCard>
+        )}
+        <SlabCard title="Derniers changements d’étape" sub="qui a fait avancer quoi, et quand" i={3}>
+          {f.recentes.length === 0 ? (
+            <LEmpty>Aucun changement d’étape enregistré.</LEmpty>
+          ) : (
+            <div className="l-ag-table" style={{ ['--l-ag-cols' as string]: '140px minmax(0, 1.6fr) 260px 110px' }}>
+              <div className="l-ag-tr l-ag-th">
+                <span>Quand</span>
+                <span>Opportunité</span>
+                <span>Étape</span>
+                <span>Par</span>
+              </div>
+              {f.recentes.map((t) => (
+                <div key={t.id} className="l-ag-tr">
+                  <span className="l-muted">{dateHeure(t.le)}</span>
+                  <span className="l-ag-cell"><Link className="l-link" href={`/opportunites#${t.opportuniteId}`}>{t.titre}</Link></span>
+                  <span>{t.de ? <>{ETAPES_VENTE_LABELS[t.de]} → </> : 'Création : '}<Chip>{ETAPES_VENTE_LABELS[t.vers]}</Chip></span>
+                  <span>{nom(t.par)}</span>
+                </div>
+              ))}
+            </div>
+          )}
+        </SlabCard>
+      </div>
+    </div>
+  );
 }

@@ -28,7 +28,7 @@ export function isLReady(pathname: string, ready: readonly string[] = L_READY): 
  * has its own Legacy tree on the slab since lane fo/l-lab, pages/lab.md),
  * plus /chats, the one FounderOS page drawn without a slab (pages/chats.md §8).
  */
-export const L_NO_SLAB: string[] = ['/workflows', '/wizard', '/blueprint', '/inbox', '/creative-engine', '/brain', '/login', '/chats'];
+export const L_NO_SLAB: string[] = ['/workflows', '/wizard', '/blueprint', '/inbox', '/creative-engine', '/brain', '/login', '/chats', '/compte/mot-de-passe'];
 
 /** True when `pathname` (or a sub-path of a listed workspace) renders without the slab. */
 export function isLegacyWorkspace(pathname: string | null | undefined, list: readonly string[] = L_NO_SLAB): boolean {

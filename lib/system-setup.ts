@@ -179,7 +179,7 @@ export async function buildSystemSetup(db: GladosDb): Promise<SystemSetup> {
         },
         manual('whatsapp-fda', 'Full Disk Access for WhatsApp reads', `System Settings on the mini → Privacy & Security → Full Disk Access → allow the ${BRAND.name} node process.`),
         manual('whatsapp-decision', 'Decide WhatsApp ingestion', 'Bridge vs Cloud API — the open decision blocking WhatsApp automation.'),
-        manual('trakyo-application', 'Trakyo application', 'Apply via their Calendly (calendly.com/yousef-trakyo) or hello@trakyo.io; key slot exists when approved.'),
+        manual('trakyo-application', 'Trakyo application', 'Apply via their Calendly (calendly.com/yousef-trakyo) or hello@trakyo.example; key slot exists when approved.'),
       ],
     },
     {

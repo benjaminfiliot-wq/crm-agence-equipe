@@ -6,42 +6,35 @@
  * list of views, so the sidebar, the palette, the Blueprint and the Wizard's
  * screen title can never drift apart.
  *
- * Grouped by what the operator is doing, not by how it is built:
- * command (untitled), Revenue, Growth, Workforce, Knowledge, System.
+ * Grouped by what the agency is doing, not by how it is built: command
+ * (untitled), Ventes, Livraison, Pilotage, Connaissances, Système.
  */
 import {
   Home,
   MessageSquare,
-  MessagesSquare,
-  Share2,
   Users,
   ListChecks,
-  Sparkles,
-  Network,
   Brain,
   Wallet,
   Filter,
   Handshake,
-  Workflow,
-  Map,
   Plug,
-  BarChart3,
   Wrench,
   Waypoints,
-  GitCompareArrows,
-  Crosshair,
   Wand2,
-  Clapperboard,
-  FolderTree,
-  MonitorSmartphone,
-  FlaskConical,
-  CandlestickChart,
   Briefcase,
-  Magnet,
-  Gauge,
+  PhoneCall,
+  Building2,
+  Contact,
+  CalendarDays,
+  Package,
+  FolderKanban,
+  BookOpenCheck,
+  History,
+  PhoneOutgoing,
+  UsersRound,
   type LucideIcon,
 } from 'lucide-react';
-import { ENGINE_HREF, ENGINE_KEYWORDS, ENGINE_NAME, LEGACY_ENGINE_HREF } from '@/lib/creative-engine/name';
 
 /** The one Wizard glyph (S08 FR-1, SPEC §5 C31): the nav item, the dock
  *  launcher and the topbar all read it from here. */
@@ -70,98 +63,75 @@ export type NavGroup = {
   items: NavItem[];
 };
 
+/**
+ * CRM de l'agence  : les modules de FounderOS gardés et adaptés,
+ * en français. Retirés de la navigation (leurs pages et données restent, l'admin
+ * les atteint encore par l'URL ; le rôle prospection-rdv, jamais) : Wizard,
+ * Brand Deals, Trading, Social, AdPilot, Creative Engine, Analytics, Content Lab,
+ * Lead Magnets, Chats, Workflows, Skills, Compute, Optimal Engine, Brain Files,
+ * Drift, Usage, Blueprint et Roadmap.
+ */
 export const NAV_GROUPS: NavGroup[] = [
   {
     id: 'command',
     title: null,
-    label: 'Command',
+    label: 'Commande',
     items: [
-      { href: '/', label: 'Home', icon: Home, keywords: 'dashboard today overview start operator console' },
-      { href: '/wizard', label: 'Wizard', icon: WizardIcon, keywords: 'chat agent conductor ask projects conversations' },
-      { href: '/inbox', label: 'Comms', icon: MessageSquare, keywords: 'messages email whatsapp slack inbox unified feed' },
+      { href: '/', label: "Aujourd'hui", icon: Home, keywords: 'accueil centre de commande tableau de bord aujourd hui home dashboard today' },
+      { href: '/prospection', label: 'Prospection', icon: PhoneCall, keywords: "liste d'appels du jour rappels cold call téléphone appeler", match: ['/prospection'] },
+      { href: '/appels', label: 'Appels', icon: PhoneOutgoing, keywords: "mes appels historique des appels résultats qui a appelé doublon d'appel" },
+      { href: '/inbox', label: 'Boîte de réception', icon: MessageSquare, keywords: 'messages e-mail email whatsapp slack inbox comms' },
     ],
   },
   {
     id: 'revenue',
-    title: 'Revenue',
-    label: 'Revenue',
+    title: 'Ventes',
+    label: 'Ventes',
     items: [
-      { href: '/funnel', label: 'Funnel', icon: Filter, keywords: 'pipeline leads attio ghl stages crm journeys' },
-      {
-        href: '/brand-deals',
-        label: 'Brand Deals',
-        icon: Handshake,
-        keywords: 'deals sponsorship brands pipeline bdpilot telegram approval gsend unique journeys',
-      },
-      { href: '/clients', label: 'Clients', icon: Briefcase, keywords: 'client roster retainer confirmed requests briefs work superset drafts' },
-      { href: '/finances', label: 'Finances', icon: Wallet, keywords: 'money revenue processors books stripe payments cash' },
-      { href: '/trading', label: 'Trading', icon: CandlestickChart, keywords: 'markets robinhood phantom wallet stocks positions trades agent sleeve limits autopilot' },
-    ],
-  },
-  {
-    id: 'growth',
-    title: 'Growth',
-    label: 'Growth',
-    items: [
-      { href: '/social', label: 'Social', icon: Share2, keywords: 'instagram tiktok twitter x youtube linkedin followers audience publish zernio' },
-      { href: '/adpilot', label: 'AdPilot', icon: Crosshair, keywords: 'paid media ads meta campaigns watchlist signals', accent: 'adpilot' },
-      {
-        href: ENGINE_HREF,
-        label: ENGINE_NAME,
-        icon: Clapperboard,
-        keywords: ENGINE_KEYWORDS,
-        match: [LEGACY_ENGINE_HREF],
-        accent: 'adpilot',
-      },
-      { href: '/analytics', label: 'Analytics', icon: BarChart3, keywords: 'metrics numbers audience share runs outcomes' },
-      {
-        href: '/lab',
-        label: 'Content Lab',
-        icon: FlaskConical,
-        keywords: 'viral breakouts creators apify scrape trends ideas scripts hooks formats specimens',
-      },
-      { href: '/lead-magnets', label: 'Lead Magnets', icon: Magnet, keywords: 'landing pages opt-in freebie captures leads email booking campaign' },
+      { href: '/entreprises', label: 'Entreprises', icon: Building2, keywords: 'sociétés comptes prospects artisans grossistes companies' },
+      { href: '/contacts', label: 'Contacts', icon: Contact, keywords: 'personnes interlocuteurs fiche contact people' },
+      { href: '/opportunites', label: 'Opportunités', icon: Handshake, keywords: 'pipeline vente deals affaires devis propositions' },
+      { href: '/funnel', label: 'Funnel', icon: Filter, keywords: 'entonnoir pipeline étapes conversion funnel' },
+      { href: '/rdv', label: 'Rendez-vous', icon: CalendarDays, keywords: 'rdv cal.com agenda réservations rendez-vous' },
+      { href: '/offres', label: 'Offres', icon: Package, keywords: 'catalogue offres niveaux sur mesure outil' },
     ],
   },
   {
     id: 'workforce',
-    title: 'Workforce',
-    label: 'Workforce',
+    title: 'Livraison',
+    label: 'Livraison',
     items: [
-      { href: '/agents', label: 'Agents', icon: Users, keywords: 'runtime run real roster team', match: ['/org'] },
-      { href: '/chats', label: 'Chats', icon: MessagesSquare, keywords: 'chat conversations threads messages direct line talk agent' },
-      { href: '/tasks', label: 'Tasks', icon: ListChecks, keywords: 'todo work board assignments' },
-      { href: '/workflows', label: 'Workflows', icon: Workflow, keywords: 'automations canvas steps flows' },
-      { href: '/skills', label: 'Skills', icon: Sparkles, keywords: 'capabilities skill library abilities' },
-      { href: '/compute', label: 'Compute', icon: MonitorSmartphone, keywords: 'cloud computers machines desktops miosa' },
+      { href: '/projets', label: 'Projets', icon: FolderKanban, keywords: 'livraison projets jalons recette production incidents' },
+      { href: '/tasks', label: 'Tâches', icon: ListChecks, keywords: 'tâches todo à faire tasks' },
+      { href: '/clients', label: 'Clients', icon: Briefcase, keywords: 'clients confirmés demandes travaux clients' },
+    ],
+  },
+  {
+    id: 'growth',
+    title: 'Pilotage',
+    label: 'Pilotage',
+    items: [
+      { href: '/equipe', label: 'Équipe', icon: UsersRound, keywords: 'équipe prospecteurs attribution réattribuer répartition' },
+      { href: '/journal', label: 'Journal', icon: History, keywords: "journal d'activité de l'équipe qui a fait quoi historique" },
+      { href: '/finances', label: 'Finances', icon: Wallet, keywords: 'argent paiements abonnements coûts marges finances' },
     ],
   },
   {
     id: 'knowledge',
-    title: 'Knowledge',
-    label: 'Knowledge',
+    title: 'Connaissances',
+    label: 'Connaissances',
     items: [
-      {
-        href: '/brain',
-        label: 'Optimal Engine',
-        icon: Brain,
-        keywords: 'brain knowledge core markdown vector pgvector supabase embeddings zeroentropy graph doctor',
-      },
-      { href: '/database', label: 'Brain Files', icon: FolderTree, keywords: 'brain folder files disk storage treemap database' },
-      { href: '/knowledge', label: 'Knowledge Visualizer', icon: Waypoints, keywords: 'graph connections load-bearing analysis' },
-      { href: '/drift', label: 'Drift', icon: GitCompareArrows, keywords: 'canon contradictions conflicts resolutions' },
+      { href: '/knowledge', label: 'Graphe', icon: Waypoints, keywords: 'graphe connaissances liens knowledge graph' },
+      { href: '/connaissances', label: 'Provenance', icon: BookOpenCheck, keywords: 'connaissances provenance hypothèses décisions diagnostics partenaires' },
     ],
   },
   {
     id: 'system',
-    title: 'System',
-    label: 'System',
+    title: 'Système',
+    label: 'Système',
     items: [
-      { href: '/setup', label: 'Settings', icon: Wrench, keywords: 'setup appearance style colour color accent theme mode dark light bring-up onboarding keys connectors wiring checklist install' },
-      { href: '/integrations', label: 'Connections', icon: Plug, keywords: 'integrations tools status creds' },
-      { href: '/usage', label: 'Usage', icon: Gauge, keywords: 'tokens burn claude codex chatgpt ollama plan limits models machines' },
-      { href: '/blueprint', label: 'Blueprint', icon: Network, keywords: 'system map architecture reference model domains' },
-      { href: '/roadmap', label: 'Roadmap', icon: Map, keywords: 'plan phases quarters' },
+      { href: '/integrations', label: 'Intégrations', icon: Plug, keywords: 'intégrations connecteurs cal.com outils clés' },
+      { href: '/setup', label: 'Réglages', icon: Wrench, keywords: 'réglages paramètres sécurité comptes apparence modules settings' },
     ],
   },
 ];
@@ -173,7 +143,7 @@ export const NAV_ITEMS: NavItem[] = NAV_GROUPS.flatMap((g) => g.items);
 export const NAV_ORDER: string[] = NAV_ITEMS.map((i) => i.href);
 
 /** Digit keys 1–9: the first nine views in visible order, minus AdPilot
- *  (reachable through ⌘K). 1 Home … 5 Brand Deals, 6 Clients, 7 Finances, 8 Trading, 9 Social. */
+ *  (reachable through ⌘K). 1 Aujourd'hui, 2 Prospection, 3 Boîte de réception, 4 Entreprises … 9 Offres. */
 export const DIGIT_VIEWS: string[] = digitViewsFor([]);
 
 /** The digit views with some modules switched off in Settings (lib/modules.ts):
@@ -184,7 +154,6 @@ export function digitViewsFor(off: readonly string[]): string[] {
 
 /** Palette-only views: real pages that are deliberately not in the sidebar. */
 export const NAV_EXTRA: NavItem[] = [
-  { href: '/org', label: 'Org Chart', icon: Users, keywords: 'org chart hierarchy departments tree structure leads specialists' },
 ];
 
 /** The group an href belongs to. */

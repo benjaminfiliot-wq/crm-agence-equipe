@@ -87,7 +87,21 @@ function paintedWidth(fallback: number): number {
   }
 }
 
-export function Sidebar({ brand, ui = 'classic', off = [] }: { brand: BrandMark; ui?: UiStyle; /** modules switched off in Settings (lib/modules.ts) */ off?: string[] }) {
+/** The signed-in CRM account (lib/agence/session.ts), shown in the Legacy footer with a sign-out. */
+export type SidebarCompte = { nom: string; role: string; admin: boolean; session: boolean } | null;
+
+export function Sidebar({
+  brand,
+  ui = 'classic',
+  off = [],
+  compte = null,
+}: {
+  brand: BrandMark;
+  ui?: UiStyle;
+  /** modules switched off in Settings (lib/modules.ts), plus the views the CRM role cannot open */
+  off?: string[];
+  compte?: SidebarCompte;
+}) {
   const g = useUiStyle(ui) === 'glados';
   // Bennett Legacy: FounderOS's lockup and footer strip; the same DOM and behaviour otherwise
   const legacy = useUiStyle(ui) === 'legacy';
@@ -458,7 +472,7 @@ export function Sidebar({ brand, ui = 'classic', off = [] }: { brand: BrandMark;
             ))}
           </div>
         </nav>
-        {legacy && <LegacySideFoot />}
+        {legacy && <LegacySideFoot compte={compte} />}
 
         {/* edge toggle (FR-7): rail ↔ last labelled width, same recipe as the Wizard dock's edge arrows */}
         {g ? (

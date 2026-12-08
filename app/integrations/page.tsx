@@ -16,6 +16,9 @@ import { ConnectionCard } from '@/components/ConnectionCard';
 import { IntegrationCategory } from '@/components/IntegrationCategory';
 import { IntegrationBrowser, type BrowserItem } from '@/components/integrations/IntegrationBrowser';
 import { browseState } from '@/lib/integration-browser';
+import { SynchroCalcom } from '@/components/agence/Champs';
+import { LSampleChip, SlabCard } from '@/components/legacy';
+import { isFilming } from '@/lib/demo-mode';
 
 export const dynamic = 'force-dynamic';
 
@@ -25,6 +28,18 @@ export default async function ConnectionsPage() {
   const statuses = await allConnectorStatuses();
   const catalog = connectionCatalog(statuses, readEnvLocal());
   const detailByConnector = new Map(statuses.map((s) => [s.id, s.detail]));
+  const calcom = statuses.find((s) => s.id === 'calcom');
+  const demo = isFilming();
+  const agenda = (
+    <div id="reservations-calcom" className="mb-6">
+      <SlabCard title="Réservations Cal.com" sub={demo ? 'Réservations fictives, sans appel réseau' : calcom?.detail ?? 'Non configuré'}>
+        <div className="l-card-body">
+          {demo && <LSampleChip label="DÉMO" />}
+          {(demo || calcom?.state === 'connected') && <SynchroCalcom />}
+        </div>
+      </SlabCard>
+    </div>
+  );
   const guidanceFor = (entry: CatalogEntry) =>
     entry.connectorId ? detailByConnector.get(entry.connectorId) : undefined;
 
@@ -47,14 +62,15 @@ export default async function ConnectionsPage() {
       <GPage className="kg-page">
         <GSectionHeader
           size="page"
-          title="Connections"
-          caption="Every tool this OS can reach, with its live state."
+          title="Intégrations"
+          caption="État des outils que le CRM peut joindre."
           action={
             <GButton variant="sm" href="#keys-head" title={`${set} of ${slots.length} key slots hold a value in .env.local on this host`}>
               {set} of {slots.length} keys set
             </GButton>
           }
         />
+        {agenda}
         {connected.length > 0 && (
           <ConnSection id="conn-connected" title="Your connected tools" caption={`${connected.length} reporting live`}>
             <div className="kg-grid-3">{connected.map(card)}</div>
@@ -83,7 +99,8 @@ export default async function ConnectionsPage() {
 
   return (
     <div>
-      <PageHeader eyebrow="Live connections board" title="Connections" />
+      <PageHeader eyebrow="Connecteurs de l’agence" title="Intégrations" />
+      {agenda}
 
       {/* Your connected tools — driven by real connector status */}
       {connected.length > 0 && (

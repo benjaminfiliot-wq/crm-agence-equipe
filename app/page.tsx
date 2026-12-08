@@ -1,10 +1,10 @@
-import { Home6Console } from '@/components/Home6Console';
+import { Aujourdhui } from '@/components/agence/Aujourdhui';
 
-// Operator console — Example-6 design (approved 2026-08-23, "i like that
-// design. publish it"). The layout lives in components/Home6Console.tsx and
-// was also served at /design/home-6 until 2026-10-09 (archive/design-prototypes/).
+// « Aujourd'hui » : le centre de commande de FounderOS recentré sur l'agence
+//. La console d'origine reste dans components/Home6Console.tsx.
+export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 export default async function HomePage() {
-  return <Home6Console />;
+  return <Aujourdhui />;
 }

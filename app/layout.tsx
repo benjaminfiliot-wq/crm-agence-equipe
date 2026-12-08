@@ -1,11 +1,11 @@
 import type { Metadata } from 'next';
 import localFont from 'next/font/local';
 import './globals.css';
+import './agence.css';
 import { Sidebar } from '@/components/Sidebar';
 import { BRAND } from '@/lib/brand';
 import { Topbar } from '@/components/Topbar';
 import { CommandPalette } from '@/components/CommandPalette';
-import { ConductorPanel } from '@/components/ConductorPanel';
 import { getDb } from '@/lib/data';
 import { ACTION_COMMANDS, EXTERNAL_COMMANDS, viewCommands, type Command } from '@/lib/palette';
 import { APPEARANCE_INIT_SCRIPT, htmlAttributes } from '@/lib/appearance';
@@ -19,6 +19,9 @@ import { ShellColumn, ShellOnly } from '@/components/ShellGate';
 import { NavProgress } from '@/components/NavProgress';
 import { Suspense } from 'react';
 import { LegacySlab } from '@/components/legacy/LegacySlab';
+import { NAV_ITEMS } from '@/lib/nav';
+import { utilisateurCourant } from '@/lib/agence/session';
+import { hrefVisible, ROLES_LABELS } from '@/lib/agence/droits';
 
 // Console two-voice type system (2026-08-20, docs/DESIGN-CONSOLE.md): Geist
 // leads — every heading, body line, numeral, and nav item — while Geist Mono
@@ -48,7 +51,7 @@ const fontJetBrainsMono = localFont({
 
 export const metadata: Metadata = {
   title: BRAND.title,
-  description: 'Personal operating system and AI agent command center',
+  description: 'CRM de l’agence, construit sur FounderOS',
 };
 
 function buildCommands(off: string[]): Command[] {
@@ -78,10 +81,16 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   const ui = appearance.ui;
   // Settings → Modules: switched-off views leave the sidebar, palette and digit keys (lib/modules.ts).
   const off = getModulesOff();
+  // CRM roles (lib/agence/droits.ts): the menu and the palette follow the signed-in role. This only
+  // hides; the middleware and every API route refuse the request itself (403).
+  const u = utilisateurCourant();
+  const masques = NAV_ITEMS.filter((i) => !hrefVisible(u?.role, i.href)).map((i) => i.href);
+  const offNav = [...off, ...masques.filter((h) => !off.includes(h))];
+  const compte = u ? { nom: u.nom, role: ROLES_LABELS[u.role], admin: u.role === 'admin', session: u.origine !== 'local' } : null;
   return (
     // Style, accent and mode come from the glados-appearance cookie, so the
     // server already renders the right attributes (SPEC S00 FR-2, lib/appearance.ts).
-    <html lang="en" className={`${fontGeist.variable} ${fontGeistMono.variable} ${fontJetBrainsMono.variable}`} {...htmlAttributes(appearance)} suppressHydrationWarning>
+    <html lang="fr" className={`${fontGeist.variable} ${fontGeistMono.variable} ${fontJetBrainsMono.variable}`} {...htmlAttributes(appearance)} suppressHydrationWarning>
       <head>
         {/* Before first paint: resolve System mode, ?mode=, the Classic theme from
             storage and the one-time migration, so there is no flash (lib/appearance.ts). */}
@@ -97,7 +106,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           {/* Bare routes (/login, lib/bare-routes.ts) render without the shell:
               ShellOnly drops the chrome and ShellColumn the shell margins. */}
           <ShellOnly>
-            <Sidebar brand={{ name: BRAND.name, mark: BRAND.mark }} ui={ui} off={off} />
+            <Sidebar brand={{ name: BRAND.name, mark: BRAND.mark }} ui={ui} off={offNav} compte={compte} />
           </ShellOnly>
           {/* os-shell yields to the Wizard dock: the panel sets --conductor-w
               and the whole content column glides left instead of being covered.
@@ -124,9 +133,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             </main>
           </ShellColumn>
           <ShellOnly>
-            <CommandPalette commands={buildCommands(off)} ui={ui} off={off} />
-            {/* Notion-style agent dock — the Wizard, aware of the current screen */}
-            <ConductorPanel ui={ui} />
+            <CommandPalette commands={buildCommands(offNav)} ui={ui} off={offNav} />
           </ShellOnly>
         </ToastProvider>
       </body>
