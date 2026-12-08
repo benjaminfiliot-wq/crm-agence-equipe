@@ -24,6 +24,7 @@ import { robinhoodConnectorStatus } from '@/lib/connectors/robinhood';
 import { phantomConnectorStatus } from '@/lib/connectors/phantom';
 import { plaudConnectorStatus } from '@/lib/connectors/plaud';
 import { fathomStatus } from '@/lib/connectors/fathom';
+import { calcomStatus } from '@/lib/connectors/calcom';
 import { supersetConnectorStatus } from '@/lib/connectors/superset';
 import { getBrainProvider } from '@/lib/brain';
 import { resolveManychatKey, runtimeEnv } from '@/lib/creds';
@@ -84,6 +85,8 @@ const CHECKS: [string, ConnectorStatus['kind'], () => Promise<ConnectorStatus>][
   ['plaud', 'knowledge', plaudConnectorStatus],
   ['fathom', 'crm', () => fathomStatus()],
   ['superset', 'orchestration', supersetConnectorStatus],
+  // CRM de l'agence : réservations du lien Cal.com cloud (lib/connectors/calcom.ts).
+  ['calcom', 'calendar', () => calcomStatus()],
 ];
 
 /**

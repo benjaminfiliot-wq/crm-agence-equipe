@@ -12,7 +12,7 @@ describe('parseInboxConfigs', () => {
   test('parses up to four complete inbox slots', () => {
     const env = {
       INBOX_1_HOST: 'imap.gmail.com',
-      INBOX_1_USER: 'admin@glados.ai',
+      INBOX_1_USER: 'admin@glados.example',
       INBOX_1_PASS: 'app-pass-1',
       INBOX_2_HOST: 'imap.gmail.com',
       INBOX_2_USER: 'two@example.com',
@@ -20,7 +20,7 @@ describe('parseInboxConfigs', () => {
       INBOX_2_NAME: 'LC Main',
       INBOX_3_HOST: 'imap.fastmail.com',
       INBOX_3_PORT: '1993',
-      INBOX_3_USER: 'ops@acme.co',
+      INBOX_3_USER: 'ops@acme.example',
       INBOX_3_PASS: 'app-pass-3',
       INBOX_4_HOST: 'imap.gmail.com',
       INBOX_4_USER: 'user@example.com',
@@ -30,10 +30,10 @@ describe('parseInboxConfigs', () => {
     expect(inboxes).toHaveLength(4);
     expect(inboxes[0]).toEqual({
       id: 'inbox-1',
-      name: 'admin@glados.ai',
+      name: 'admin@glados.example',
       host: 'imap.gmail.com',
       port: 993,
-      user: 'admin@glados.ai',
+      user: 'admin@glados.example',
       pass: 'app-pass-1',
       smtpHost: 'smtp.gmail.com', // imap. → smtp. default
       smtpPort: 465,

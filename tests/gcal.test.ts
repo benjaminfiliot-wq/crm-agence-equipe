@@ -8,7 +8,7 @@ import {
   type CalAccount,
 } from '@/lib/connectors/gcal';
 
-const ACCT: CalAccount = { user: 'a@x.com', pass: 'pw', name: 'A', color: '#3df08c' };
+const ACCT: CalAccount = { user: 'a@x.example', pass: 'pw', name: 'A', color: '#3df08c' };
 
 function wrap(vevent: string): string {
   return `BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//test//EN\r\n${vevent}\r\nEND:VCALENDAR\r\n`;
@@ -17,13 +17,13 @@ function wrap(vevent: string): string {
 describe('caldavAccounts', () => {
   test('derives Google inbox slots, strips password spaces, skips incomplete/non-Google', () => {
     const env = {
-      INBOX_1_HOST: 'imap.gmail.com', INBOX_1_USER: 'one@glados.ai', INBOX_1_PASS: 'aaaa bbbb cccc dddd', INBOX_1_NAME: 'GladOS',
+      INBOX_1_HOST: 'imap.gmail.com', INBOX_1_USER: 'one@glados.example', INBOX_1_PASS: 'aaaa bbbb cccc dddd', INBOX_1_NAME: 'GladOS',
       INBOX_2_HOST: 'imap.gmail.com', INBOX_2_USER: 'user@example.com', INBOX_2_PASS: '', // incomplete
-      INBOX_3_HOST: 'outlook.office365.com', INBOX_3_USER: 'three@work.com', INBOX_3_PASS: 'zzzz', // non-Google
-      INBOX_4_HOST: 'imap.gmail.com', INBOX_4_USER: 'four@acme.ai', INBOX_4_PASS: 'eeee', INBOX_4_NAME: 'Acme',
+      INBOX_3_HOST: 'outlook.office365.com', INBOX_3_USER: 'three@work.example', INBOX_3_PASS: 'zzzz', // non-Google
+      INBOX_4_HOST: 'imap.gmail.com', INBOX_4_USER: 'four@acme.example', INBOX_4_PASS: 'eeee', INBOX_4_NAME: 'Acme',
     };
     const accts = caldavAccounts(env);
-    expect(accts.map((a) => a.user)).toEqual(['one@glados.ai', 'four@acme.ai']);
+    expect(accts.map((a) => a.user)).toEqual(['one@glados.example', 'four@acme.example']);
     expect(accts[0].pass).toBe('aaaabbbbccccdddd'); // spaces stripped
     expect(accts[0].name).toBe('GladOS');
     expect(accts[0].color).not.toBe(accts[1].color); // distinct colors per slot
