@@ -1,0 +1,40 @@
+NOTICE : crm-agence
+
+crm-agence est une variante À PLUSIEURS de FounderOS : un admin et des prospecteurs, chacun avec son
+périmètre, son journal d'activité et son funnel.
+
+── Ce qui vient d'ailleurs ────────────────────────────────────────────────────
+
+FounderOS (« GladOS »)
+  Projet : https://github.com/Bennettxai/FounderOS
+  Auteur : Bennettxai et les contributeurs de FounderOS
+  Licence : MIT (voir le fichier LICENSE, qui conserve le copyright d'origine)
+  Version de départ : commit e26392c du dépôt d'origine (l'historique Git de ce dépôt la contient).
+
+  Viennent de FounderOS, adaptés ici : l'architecture (Next.js 14, React 18, TypeScript, Tailwind 3,
+  SQLite par better-sqlite3, Vitest), le kit d'interface « Bennett Legacy », la navigation, la
+  palette de commandes, le graphe de connaissances (d3-force), le tableau des agents, le mode
+  démo, le système d'intégrations et l'authentification par mot de passe.
+
+── Ce que crm-agence ajoute ───────────────────────────────────────────────────
+
+  - les comptes multiples et les rôles (« Admin », « Prospection et RDV ») vérifiés côté serveur ;
+  - les objets de l'agence (entreprises, contacts, opportunités, activités, rendez-vous, projets,
+    offres, paiements, connaissances) et leurs écrans en français ;
+  - la prospection téléphonique (liste d'appels du jour, résultat d'appel en un clic, opposition) ;
+  - l'attribution des prospects, le refus des doublons d'appel, le journal d'activité de l'équipe ;
+  - le journal des étapes des opportunités et le funnel qui le lit ;
+  - le connecteur de lecture des réservations Cal.com (API publique, sans webhook) ;
+  - le script de contrôle de publication (scripts/verif-publication.mjs).
+
+── Ce qui n'est PAS ici ───────────────────────────────────────────────────────
+
+  Aucun code de Twenty (https://github.com/twentyhq/twenty), publié sous licence AGPL : seules des idées
+  générales (objets Entreprises / Contacts / Opportunités, rôles) ont inspiré le modèle, réécrit
+  de zéro. Aucune donnée réelle : les données de démonstration sont inventées et marquées « DÉMO ».
+
+── Dépendances ────────────────────────────────────────────────────────────────
+
+  Les dépendances npm (voir package.json et package-lock.json) gardent leurs propres licences.
+  Cal.com est atteint par son API publique avec votre propre clé ; aucun service payant n'est
+  requis par ce dépôt ni par son intégration continue.

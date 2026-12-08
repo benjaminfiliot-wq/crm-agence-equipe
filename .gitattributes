@@ -1,0 +1,8 @@
+# Fins de ligne LF partout : des tests lisent des fichiers de référence qui ne tolèrent pas CRLF.
+* text=auto eol=lf
+*.png binary
+*.woff2 binary
+*.ttf binary
+*.jpg binary
+*.jpeg binary
+*.ico binary
