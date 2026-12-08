@@ -14,6 +14,7 @@ import {
   setPassword,
   throttled,
 } from '@/lib/auth';
+import { gardeAdmin } from '@/lib/agence/session';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -43,6 +44,8 @@ function withSession(secret: string) {
 }
 
 export async function POST(req: Request) {
+  const refus = gardeAdmin(req, 'configuration'); // CRM : admin seulement (lib/agence/session.ts)
+  if (refus) return refus;
   // A plain HTML form cannot send JSON cross-site without a preflight; this
   // plus the middleware's Origin check keeps a hostile page from setting a
   // password on a fresh, open install.

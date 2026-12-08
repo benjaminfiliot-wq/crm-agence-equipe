@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { threadHistory } from '@/lib/connectors/whatsapp';
+import { gardeAdmin } from '@/lib/agence/session';
 
 export const dynamic = 'force-dynamic';
 
@@ -9,6 +10,8 @@ export const dynamic = 'force-dynamic';
  * message table on every page load — the reader asks for just the open thread.
  */
 export async function GET(req: Request) {
+  const refus = gardeAdmin(req);
+  if (refus) return refus;
   const url = new URL(req.url);
   const jid = url.searchParams.get('jid') ?? '';
   const limit = Number(url.searchParams.get('limit') ?? 60);

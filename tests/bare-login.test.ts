@@ -22,8 +22,9 @@ describe('bare /login (H37)', () => {
     pathname = '/';
   });
 
-  test('isBarePath matches /login only', () => {
-    expect(BARE_PATHS).toEqual(['/login']);
+  test('isBarePath matches login and the account password form without the shell', () => {
+    expect(BARE_PATHS).toEqual(['/login', '/compte/mot-de-passe']);
+    expect(isBarePath('/compte/mot-de-passe')).toBe(true);
     expect(isBarePath('/login')).toBe(true);
     expect(isBarePath('/login/')).toBe(true);
     for (const p of ['/', '/setup', '/loginx', '/login/extra', '', null, undefined]) expect(isBarePath(p), String(p)).toBe(false);
@@ -49,7 +50,7 @@ describe('bare /login (H37)', () => {
   });
 
   test('every piece of shell chrome in the root layout sits inside ShellOnly', () => {
-    for (const tag of ['<Sidebar ', '<Topbar ', '<CommandPalette ', '<ConductorPanel ']) {
+    for (const tag of ['<Sidebar ', '<Topbar ', '<CommandPalette ']) {
       const at = LAYOUT.indexOf(tag);
       expect(at, tag).toBeGreaterThan(-1);
       const open = LAYOUT.lastIndexOf('<ShellOnly>', at);

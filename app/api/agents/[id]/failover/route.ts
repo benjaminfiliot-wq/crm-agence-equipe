@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { getDb } from '@/lib/data';
 import { realAgents } from '@/lib/agents/real';
 import { isConfirmed } from '@/lib/gates';
+import { gardeAdmin } from '@/lib/agence/session';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
@@ -18,6 +19,8 @@ const Body = z.object({ model: z.string().trim().min(1).max(120) });
  * so it answers 409 and changes nothing rather than pretending.
  */
 export async function PATCH(req: Request, { params }: { params: { id: string } }) {
+  const refus = gardeAdmin(req);
+  if (refus) return refus;
   const body = await req.json().catch(() => null);
   const parsed = Body.safeParse(body);
   if (!parsed.success) return NextResponse.json({ error: 'model is required' }, { status: 400 });

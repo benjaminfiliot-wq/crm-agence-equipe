@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { deliverableDecisions } from '@/founderos/lib/decisions';
 import { getDb } from '@/lib/data';
 import { DeliverableDecisionSchema } from '@/founderos/lib/schemas';
+import { gardeAdmin } from '@/lib/agence/session';
 
 export const dynamic = 'force-dynamic';
 
@@ -24,6 +25,8 @@ export const dynamic = 'force-dynamic';
  */
 const BATCH_MAX = 500;
 export async function POST(request: Request) {
+  const refus = gardeAdmin(request);
+  if (refus) return refus;
   let body: unknown;
   try {
     body = await request.json();

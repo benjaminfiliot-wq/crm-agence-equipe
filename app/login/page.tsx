@@ -1,6 +1,6 @@
 import { Suspense } from 'react';
 import Link from 'next/link';
-import { isConfigured } from '@/lib/auth';
+import { authConfiguree as isConfigured } from '@/lib/agence/session';
 import { LoginForm } from '@/components/LoginForm';
 import { BRAND } from '@/lib/brand';
 import { getAppearance } from '@/lib/appearance-server';

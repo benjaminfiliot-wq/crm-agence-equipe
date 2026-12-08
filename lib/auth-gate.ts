@@ -12,9 +12,18 @@
  * forge. That is why `scripts/serve.mjs` refuses to bind to anything but
  * 127.0.0.1 while no password exists: the network never reaches this code in
  * that state. The Host check is the second layer, for `next dev` run by hand.
+ *
+ * CRM de l'agence : une fois authentifié, le rôle du compte est
+ * vérifié ici sur CHAQUE page et route (lib/agence/droits.ts, refus par défaut
+ * pour prospection-rdv), et un compte au mot de passe initial n'atteint que la
+ * page de changement. Les routes le revérifient côté serveur (lib/agence/session.ts).
  */
+import { peutAcceder, type Role } from '@/lib/agence/droits';
 
 export const SESSION_COOKIE = 'glados_session';
+
+/** Seules adresses d'un compte qui doit encore changer son mot de passe initial. */
+export const CHANGE_PASSWORD_PATHS = ['/compte/mot-de-passe', '/api/compte/mot-de-passe', '/api/auth/logout'] as const;
 
 /** Reachable without a session: the login page + endpoint, the status probe the
  *  middleware itself calls, and webhooks (which carry their own shared secret). */
@@ -23,9 +32,8 @@ export const OPEN_PATHS = ['/login', '/api/auth/login', '/api/auth/check'] as co
 /** Push endpoints another machine calls with a bearer token instead of a session
  *  (FounderOS merge). Exact paths only. Each route runs lib/push-auth.ts, which
  *  fails closed: no valid token means the same session/loopback rule as here.
- *  /api/trading/limits: GET with the token (the Markets agent reads its limits);
- *  PATCH refuses the token and takes the operator session only. */
-export const TOKEN_PATHS = ['/api/trading/snapshot', '/api/trading/limits', '/api/usage/push', '/api/plaud/ingest'] as const;
+ */
+export const TOKEN_PATHS = ['/api/plaud/ingest'] as const;
 
 export function isOpenPath(pathname: string): boolean {
   return (
@@ -66,7 +74,10 @@ export function hostnameOf(hostHeader: string | null | undefined): string {
 /** The origin the browser believes it is talking to, from the headers a
  *  reverse proxy forwards (or the plain Host header when there is none). */
 export function requestOriginOf(headers: { get(name: string): string | null }): { hostname: string; origin: string } {
-  const host = headers.get('x-forwarded-host') ?? headers.get('host') ?? '';
+  const direct = headers.get('host') ?? '';
+  const forwarded = headers.get('x-forwarded-host');
+  // Next may supply its internal loopback name as the forwarded host.
+  const host = forwarded && !(isLoopbackHost(hostnameOf(direct)) && isLoopbackHost(hostnameOf(forwarded))) ? forwarded : direct;
   const proto = headers.get('x-forwarded-proto') ?? 'http';
   return { hostname: hostnameOf(host), origin: `${proto}://${host}` };
 }
@@ -102,6 +113,10 @@ export type GateInput = {
   authed: boolean;
   /** See parseTrustedHosts. Empty unless GLADOS_TRUSTED_HOSTS is set. */
   trustedHosts?: readonly string[];
+  /** CRM role of the signed-in account (null: the operator password or no account system). */
+  role?: Role | null;
+  /** The account still carries its generated initial password. */
+  mustChange?: boolean;
 };
 
 export type GateDecision =
@@ -109,7 +124,9 @@ export type GateDecision =
   | { kind: 'cross-origin' }
   | { kind: 'unauthorized-api' }
   | { kind: 'redirect-login' }
-  | { kind: 'unconfigured-remote' };
+  | { kind: 'unconfigured-remote' }
+  | { kind: 'forbidden' }
+  | { kind: 'change-password' };
 
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
 
@@ -126,7 +143,14 @@ export function decideGate(i: GateInput): GateDecision {
     return crossOrigin ? { kind: 'cross-origin' } : { kind: 'pass' };
   }
 
-  if (i.authed) return crossOrigin ? { kind: 'cross-origin' } : { kind: 'pass' };
+  if (i.authed) {
+    if (crossOrigin) return { kind: 'cross-origin' };
+    if (i.mustChange && !(CHANGE_PASSWORD_PATHS as readonly string[]).includes(i.pathname)) {
+      return i.pathname.startsWith('/api/') ? { kind: 'forbidden' } : { kind: 'change-password' };
+    }
+    if (i.role && !peutAcceder(i.role, i.pathname, i.method)) return { kind: 'forbidden' };
+    return { kind: 'pass' };
+  }
 
   return i.pathname.startsWith('/api/') ? { kind: 'unauthorized-api' } : { kind: 'redirect-login' };
 }

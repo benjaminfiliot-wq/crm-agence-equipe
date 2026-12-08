@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { getDb } from '@/lib/data';
 import { ClientWorkStatusSchema } from '@/lib/schemas';
+import { gardeAdmin } from '@/lib/agence/session';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
@@ -13,6 +14,8 @@ const Body = z.object({
 
 /** Status change on a work request (mark done or failed, re-queue). Local write only. */
 export async function PATCH(req: Request, { params }: { params: { id: string } }) {
+  const refus = gardeAdmin(req);
+  if (refus) return refus;
   const parsed = Body.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: 'status must be draft, queued, running, done or failed' }, { status: 400 });
   const work = getDb().clientWork.setStatus(params.id, parsed.data.status, { detail: parsed.data.detail });

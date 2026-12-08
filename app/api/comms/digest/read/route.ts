@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { getDb } from '@/lib/data';
 import { READ_RETENTION_DAYS } from '@/lib/comms-digest';
+import { gardeAdmin } from '@/lib/agence/session';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
@@ -11,6 +12,8 @@ const Body = z.object({ digestId: z.string().min(1), entryKey: z.string().max(40
 
 /** POST marks read; DELETE is the undo. Local writes only. */
 export async function POST(req: Request) {
+  const refus = gardeAdmin(req);
+  if (refus) return refus;
   const parsed = Body.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: 'digestId required' }, { status: 400 });
   const db = getDb();
@@ -22,6 +25,8 @@ export async function POST(req: Request) {
 }
 
 export async function DELETE(req: Request) {
+  const refus = gardeAdmin(req);
+  if (refus) return refus;
   const parsed = Body.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: 'digestId required' }, { status: 400 });
   getDb().commsDigests.reads.unmark(parsed.data.digestId, parsed.data.entryKey ?? '');

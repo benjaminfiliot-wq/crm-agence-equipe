@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { getDb } from '@/lib/data';
 import { DecisionExistsError } from '@/lib/db-ext/agent-ops';
+import { gardeAdmin } from '@/lib/agence/session';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
@@ -18,6 +19,8 @@ const Body = z.object({
  * rejection needs a reason. Local write only; nothing is sent.
  */
 export async function POST(req: Request) {
+  const refus = gardeAdmin(req);
+  if (refus) return refus;
   const parsed = Body.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: 'runId and decision (approved|rejected) are required' }, { status: 400 });
   const db = getDb();

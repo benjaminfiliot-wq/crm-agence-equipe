@@ -107,13 +107,13 @@ describe('GET /api/auth/check', () => {
   test('reports configured + authed from the cookie header only', async () => {
     const { GET } = await import('@/app/api/auth/check/route');
     let res = await GET(new Request('http://localhost/api/auth/check'));
-    expect(await res.json()).toEqual({ configured: false, authed: false });
+    expect(await res.json()).toEqual({ configured: false, authed: false, role: null, mustChange: false });
 
     const secret = setPassword('a fine passphrase');
     res = await GET(new Request('http://localhost/api/auth/check'));
-    expect(await res.json()).toEqual({ configured: true, authed: false });
+    expect(await res.json()).toEqual({ configured: true, authed: false, role: null, mustChange: false });
     res = await GET(new Request('http://localhost/api/auth/check', { headers: { cookie: `other=1; glados_session=${secret}` } }));
-    expect(await res.json()).toEqual({ configured: true, authed: true });
+    expect(await res.json()).toEqual({ configured: true, authed: true, role: 'admin', mustChange: false });
     expect(res.headers.get('cache-control')).toBe('no-store');
   });
 });
@@ -162,31 +162,31 @@ describe('POST /api/auth/password', () => {
     const ok = await POST(json({ action: 'set', password: 'a fine passphrase' }));
     expect(ok.status).toBe(200);
     expect(sessionIsValid(sessionOf(ok))).toBe(true);
-    expect((await POST(json({ action: 'set', password: 'another passphrase' }))).status).toBe(409);
+    expect((await POST(json({ action: 'set', password: 'another passphrase' }, { cookie: `glados_session=${sessionOf(ok)}` }))).status).toBe(409);
     expect(checkPassword('a fine passphrase')).toBe(true);
   });
   test('change / rotate / remove all re-check the current password', async () => {
     const { POST } = await import('@/app/api/auth/password/route');
     const first = setPassword('a fine passphrase');
     for (const action of ['change', 'rotate', 'remove'] as const) {
-      const res = await POST(json({ action, current: 'wrong wrong', password: 'new passphrase!' }));
+      const res = await POST(json({ action, current: 'wrong wrong', password: 'new passphrase!' }, { cookie: `glados_session=${first}` }));
       expect(res.status, action).toBe(401);
     }
     expect(checkPassword('a fine passphrase')).toBe(true);
 
-    const changed = await POST(json({ action: 'change', current: 'a fine passphrase', password: 'new passphrase!' }));
+    const changed = await POST(json({ action: 'change', current: 'a fine passphrase', password: 'new passphrase!' }, { cookie: `glados_session=${first}` }));
     expect(changed.status).toBe(200);
     expect(checkPassword('new passphrase!')).toBe(true);
     expect(sessionIsValid(first)).toBe(false); // other devices signed out
     const afterChange = sessionOf(changed);
     expect(sessionIsValid(afterChange)).toBe(true);
 
-    const rotated = await POST(json({ action: 'rotate', current: 'new passphrase!' }));
+    const rotated = await POST(json({ action: 'rotate', current: 'new passphrase!' }, { cookie: `glados_session=${afterChange}` }));
     expect(rotated.status).toBe(200);
     expect(sessionIsValid(afterChange)).toBe(false);
     expect(sessionIsValid(sessionOf(rotated))).toBe(true);
 
-    const removed = await POST(json({ action: 'remove', current: 'new passphrase!' }));
+    const removed = await POST(json({ action: 'remove', current: 'new passphrase!' }, { cookie: `glados_session=${sessionOf(rotated)}` }));
     expect(removed.status).toBe(200);
     expect(await removed.json()).toEqual({ ok: true, configured: false });
     expect(cookieOf(removed)).toMatch(/Max-Age=0/i);

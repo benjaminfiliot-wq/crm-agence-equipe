@@ -3,6 +3,7 @@ import { deliverableDecisions } from '@/founderos/lib/decisions';
 import { paperclipAgents, paperclipIssues, paperclipRuns } from '@/founderos/lib/connectors/paperclip';
 import { getDb } from '@/lib/data';
 import type { BoardLivePayload } from '@/founderos/lib/board-live';
+import { gardeAdmin } from '@/lib/agence/session';
 
 export const dynamic = 'force-dynamic';
 
@@ -13,6 +14,8 @@ export const dynamic = 'force-dynamic';
  * `connected: false` with empty lists, still a 200, never fake data.
  */
 export async function GET() {
+  const refus = gardeAdmin(undefined);
+  if (refus) return refus;
   const [agents, issues, runs] = await Promise.all([
     paperclipAgents(),
     // Must match the depth /agents renders with: this route overwrites that

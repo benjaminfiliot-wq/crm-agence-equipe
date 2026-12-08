@@ -1,5 +1,6 @@
 import { getDb } from '@/lib/data';
 import { resolveRange } from '@/lib/tasks-metrics';
+import { gardeAdmin } from '@/lib/agence/session';
 
 export const dynamic = 'force-dynamic';
 
@@ -10,6 +11,8 @@ const cell = (v: string | null): string => {
 
 /** CSV of the tasks in the selected window — the reference's Export button. */
 export async function GET(request: Request) {
+  const refus = gardeAdmin(request, 'crm');
+  if (refus) return refus;
   const range = resolveRange(new URL(request.url).searchParams.get('range'));
   const db = getDb();
   const names = new Map(db.agents.all().map((a) => [a.id, a.name]));

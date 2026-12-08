@@ -17,10 +17,10 @@ function Frame({ brandName, title, children }: { brandName: string; title: strin
     <main data-l="Login" className="l-login">
       <div className="l-login-head l-rise">
         <OsMark size={40} />
-        <div className="l-eyebrow">{'// OPERATOR CONSOLE'}</div>
+        <div className="l-eyebrow">{'// CRM DE L’AGENCE'}</div>
         <h1 className="l-login-title">{title}</h1>
       </div>
-      <section data-l="SlabCard" className="l-card l-login-card l-rise" aria-label={`${brandName} sign in`}>
+      <section data-l="SlabCard" className="l-card l-login-card l-rise" aria-label={`${brandName} connexion`}>
         {children}
       </section>
       <p className="l-login-foot">
@@ -32,25 +32,36 @@ function Frame({ brandName, title, children }: { brandName: string; title: strin
 }
 
 export function LoginFormL({ brandName }: { brandName: string }) {
-  const { password, setPassword, error, busy, submit } = useLogin();
+  const { identifiant, setIdentifiant, password, setPassword, error, busy, submit } = useLogin();
   return (
-    <Frame brandName={brandName} title="Sign in">
+    <Frame brandName={brandName} title="Connexion">
       <form onSubmit={submit} className="l-login-form">
+        <label htmlFor="login-identifiant" className="l-login-label">
+          Identifiant
+        </label>
+        <input
+          id="login-identifiant"
+          type="text"
+          value={identifiant}
+          onChange={(e) => setIdentifiant(e.target.value)}
+          autoFocus
+          autoComplete="username"
+          className="l-login-input"
+        />
         <label htmlFor="login-password" className="l-login-label">
-          Operator password
+          Mot de passe
         </label>
         <input
           id="login-password"
           type="password"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
-          autoFocus
           autoComplete="current-password"
           aria-invalid={Boolean(error)}
           className="l-login-input"
         />
-        <Pressable tone="primary" type="submit" disabled={busy || password.length === 0} className="l-login-submit" title={password.length === 0 ? 'Type the password first' : undefined}>
-          {busy ? 'Signing in' : 'Sign in'} <ArrowRight size={13} strokeWidth={2} aria-hidden />
+        <Pressable tone="primary" type="submit" disabled={busy || password.length === 0} className="l-login-submit" title={password.length === 0 ? 'Saisissez d’abord le mot de passe' : undefined}>
+          {busy ? 'Connexion' : 'Se connecter'} <ArrowRight size={13} strokeWidth={2} aria-hidden />
         </Pressable>
         {error && (
           <p role="alert" className="l-login-error">
@@ -59,7 +70,7 @@ export function LoginFormL({ brandName }: { brandName: string }) {
         )}
       </form>
       <p className="l-login-note">
-        Set in Settings on the machine {brandName} runs on. Stored there as a hash in .env.local, never in git. Forgot it: delete the GLADOS_PASSWORD_HASH line, restart, and set a new one.
+        Comptes créés par l’admin, mots de passe hachés hors du dépôt ; le mot de passe initial se change à la première connexion. Identifiant vide : mot de passe opérateur d’origine de {brandName}.
       </p>
     </Frame>
   );
@@ -67,14 +78,14 @@ export function LoginFormL({ brandName }: { brandName: string }) {
 
 export function NoPasswordL({ brandName }: { brandName: string }) {
   return (
-    <Frame brandName={brandName} title="No password is set">
-      <p className="l-login-note">Nothing is locked, so there is nothing to sign in to. Open the console directly, or set an operator password under Settings to turn sign-in on.</p>
+    <Frame brandName={brandName} title="Aucun compte">
+      <p className="l-login-note">Rien n’est verrouillé : aucun compte ni mot de passe n’existe, la console n’est ouverte que sur cette machine. Créez les comptes avec « npm run comptes:init ».</p>
       <div className="l-login-actions">
         <Pressable tone="primary" href="/">
-          Open {brandName}
+          Ouvrir {brandName}
         </Pressable>
         <Pressable tone="secondary" href="/setup#security">
-          Set a password
+          Réglages
         </Pressable>
       </div>
     </Frame>

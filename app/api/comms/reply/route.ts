@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { sendSlackMessage } from '@/lib/connectors/slack';
 import { sendEmailReply } from '@/lib/connectors/email';
 import { sendWhatsAppMessage } from '@/lib/connectors/whatsapp-send';
+import { gardeAdmin } from '@/lib/agence/session';
 
 export const dynamic = 'force-dynamic';
 
@@ -27,6 +28,8 @@ const ReplySchema = z.discriminatedUnion('source', [
 ]);
 
 export async function POST(request: Request) {
+  const refus = gardeAdmin(request);
+  if (refus) return refus;
   const parsed = ReplySchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) {
     return NextResponse.json({ error: parsed.error.flatten() }, { status: 400 });

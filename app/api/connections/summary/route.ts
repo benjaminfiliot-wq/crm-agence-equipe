@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { allConnectorStatuses } from '@/lib/connectors';
+import { gardeAdmin } from '@/lib/agence/session';
 
 export const dynamic = 'force-dynamic';
 
@@ -10,6 +11,8 @@ export const dynamic = 'force-dynamic';
  * forces a new round of checks; a cold server answers once the checks finish.
  */
 export async function GET() {
+  const refus = gardeAdmin(undefined, 'configuration'); // CRM : admin seulement (lib/agence/session.ts)
+  if (refus) return refus;
   const all = await allConnectorStatuses();
   const up = all.filter((c) => c.state === 'connected').length;
   return NextResponse.json({ up, total: all.length });

@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { getDb } from '@/lib/data';
 import { cronPlan, defaultJobRunner, runDue } from '@/lib/cron-runner';
 import { cronEnabled } from '@/lib/gates';
+import { gardeAdmin } from '@/lib/agence/session';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
@@ -16,10 +17,14 @@ export const runtime = 'nodejs';
  *       always-on host only). lib/cron-loop.ts calls this every 60 s.
  */
 export async function GET() {
+  const refus = gardeAdmin(undefined);
+  if (refus) return refus;
   return NextResponse.json({ enabled: cronEnabled(), ...cronPlan(getDb()) });
 }
 
 export async function POST() {
+  const refus = gardeAdmin(undefined);
+  if (refus) return refus;
   if (!cronEnabled()) {
     return NextResponse.json({ error: 'The cron runner is off on this instance. Set GLADOS_CRON=1 on the always-on host.', gate: 'GLADOS_CRON' }, { status: 403 });
   }

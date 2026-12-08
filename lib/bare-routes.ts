@@ -4,7 +4,8 @@
  * a signed-out visitor reaches, so it must not show the console around it.
  * Middleware and the no-redirect rule on /login are unchanged.
  */
-export const BARE_PATHS = ['/login'] as const;
+// CRM : le changement de mot de passe imposé à la première connexion s'affiche aussi sans le shell.
+export const BARE_PATHS = ['/login', '/compte/mot-de-passe'] as const;
 
 export function isBarePath(pathname: string | null | undefined): boolean {
   if (!pathname) return false;

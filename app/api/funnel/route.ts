@@ -6,10 +6,13 @@ import { ghlFunnelJourneys } from '@/lib/funnel-ghl';
 import { mergeTrakyoTouches, trakyoTouches } from '@/lib/funnel-trakyo';
 import { FunnelVentureSchema, type FunnelVenture } from '@/lib/schemas';
 import { getVenture } from '@/lib/ventures-store';
+import { gardeAdmin } from '@/lib/agence/session';
 
 export const dynamic = 'force-dynamic';
 
 export async function GET(req: Request) {
+  const refus = gardeAdmin(req);
+  if (refus) return refus;
   const raw = new URL(req.url).searchParams.get('venture');
   let venture: FunnelVenture | undefined;
   if (raw !== null) {

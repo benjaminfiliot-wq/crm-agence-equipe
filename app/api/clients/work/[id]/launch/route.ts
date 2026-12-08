@@ -3,6 +3,7 @@ import { getDb } from '@/lib/data';
 import { launchSupersetDraft, supersetKey } from '@/lib/connectors/superset';
 import { resolveCred } from '@/lib/creds';
 import { gateResponse } from '@/lib/gates';
+import { gardeAdmin } from '@/lib/agence/session';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
@@ -15,6 +16,8 @@ export const runtime = 'nodejs';
  * marks it failed with the CLI's own message, never a fake success.
  */
 export async function POST(req: Request, { params }: { params: { id: string } }) {
+  const refus = gardeAdmin(req);
+  if (refus) return refus;
   const body = await req.json().catch(() => null);
   const refused = gateResponse('GLADOS_WRITES', body);
   if (refused) return refused;

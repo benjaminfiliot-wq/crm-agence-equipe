@@ -6,14 +6,16 @@ import { useRouter, useSearchParams } from 'next/navigation';
 /** The sign-in form itself. Only ever rendered when a password actually
     exists — app/login/page.tsx redirects away when one does not. */
 export function LoginForm({ brandName }: { brandName: string }) {
-  const { password, setPassword, error, busy, submit } = useLogin();
-  return <LoginClassic {...{ brandName, password, setPassword, error, busy, submit }} />;
+  const login = useLogin();
+  return <LoginClassic {...login} brandName={brandName} />;
 }
 
-/** Sign-in state and submit, shared by both trees of /login (GladOS: components/login/LoginG.tsx). */
+/** Sign-in state and submit, shared by both trees of /login (GladOS: components/login/LoginG.tsx).
+ *  With an identifiant it signs a CRM account in (lib/comptes.ts); left empty, the operator password. */
 export function useLogin() {
   const router = useRouter();
   const params = useSearchParams();
+  const [identifiant, setIdentifiant] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -26,25 +28,27 @@ export function useLogin() {
       const res = await fetch('/api/auth/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ password }),
+        body: JSON.stringify(identifiant.trim() ? { identifiant: identifiant.trim(), password } : { password }),
       });
       if (res.ok) {
-        router.replace(params.get('next') || '/');
+        const ok = (await res.json().catch(() => null)) as { doitChanger?: boolean } | null;
+        // A generated initial password must be replaced before anything else.
+        router.replace(ok?.doitChanger ? '/compte/mot-de-passe' : params.get('next') || '/');
         router.refresh();
         return;
       }
       const body = (await res.json().catch(() => null)) as { error?: string } | null;
-      setError(body?.error ?? 'could not sign in');
+      setError(body?.error ?? 'connexion impossible');
     } catch {
-      setError('could not reach the server');
+      setError('serveur injoignable');
     } finally {
       setBusy(false);
     }
   };
-  return { password, setPassword, error, busy, submit };
+  return { identifiant, setIdentifiant, password, setPassword, error, busy, submit };
 }
 
-function LoginClassic({ brandName, password, setPassword, error, busy, submit }: ReturnType<typeof useLogin> & { brandName: string }) {
+function LoginClassic({ brandName, identifiant, setIdentifiant, password, setPassword, error, busy, submit }: ReturnType<typeof useLogin> & { brandName: string }) {
   return (
     <div className="grid min-h-[70vh] place-items-center">
       <form onSubmit={submit} className="w-full max-w-[340px]">
@@ -52,14 +56,23 @@ function LoginClassic({ brandName, password, setPassword, error, busy, submit }:
           <span className="h-2 w-2 rounded-full" style={{ background: 'var(--accent)' }} />
           <span className="text-[15px] font-medium">{brandName}</span>
         </div>
-        <p className="mb-5 text-[12.5px] text-os-dim">Operator console · sign in to continue</p>
+        <p className="mb-5 text-[12.5px] text-os-dim">CRM de l’agence · connectez-vous pour continuer</p>
 
+        <input
+          type="text"
+          value={identifiant}
+          onChange={(e) => setIdentifiant(e.target.value)}
+          placeholder="Identifiant"
+          autoFocus
+          autoComplete="username"
+          className="mb-2.5 w-full rounded-[9px] border border-os-border bg-os-surface px-3.5 py-2.5 text-[13px] text-os-text outline-none transition-colors focus:border-[var(--accent-line)]"
+          style={{ caretColor: 'var(--accent)' }}
+        />
         <input
           type="password"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
-          placeholder="Operator password"
-          autoFocus
+          placeholder="Mot de passe"
           autoComplete="current-password"
           className="w-full rounded-[9px] border border-os-border bg-os-surface px-3.5 py-2.5 text-[13px] text-os-text outline-none transition-colors focus:border-[var(--accent-line)]"
           style={{ caretColor: 'var(--accent)' }}
@@ -77,13 +90,12 @@ function LoginClassic({ brandName, password, setPassword, error, busy, submit }:
           disabled={busy || password.length === 0}
           className="c-btn c-btn-primary mt-4 w-full justify-center py-2.5 text-[13px] disabled:opacity-40"
         >
-          {busy ? 'Checking…' : 'Sign in'}
+          {busy ? 'Vérification…' : 'Se connecter'}
         </button>
 
         <p className="mt-5 text-[11px] leading-relaxed text-os-dim">
-          Set in Setup on the machine {brandName} runs on. Stored there as a hash in
-          <span className="font-mono"> .env.local</span>, never in git. Forgot it: delete the
-          <span className="font-mono"> GLADOS_PASSWORD_HASH</span> line, restart, and set a new one.
+          Comptes créés par l’admin ; mots de passe hachés hors du dépôt. Laissez l’identifiant vide pour le mot de
+          passe opérateur d’origine de {brandName}.
         </p>
       </form>
     </div>

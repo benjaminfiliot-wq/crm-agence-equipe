@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { getDb } from '@/lib/data';
 import { cronJobs, defaultJobRunner, fireJob } from '@/lib/cron-runner';
 import { gateResponse } from '@/lib/gates';
+import { gardeAdmin } from '@/lib/agence/session';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
@@ -15,6 +16,8 @@ const Body = z.object({ cronId: z.string().min(1) });
  * recorded in cron_runs with trigger "manual", success or failure.
  */
 export async function POST(req: Request) {
+  const refus = gardeAdmin(req);
+  if (refus) return refus;
   const body = await req.json().catch(() => null);
   const refused = gateResponse('GLADOS_CRON', body);
   if (refused) return refused;

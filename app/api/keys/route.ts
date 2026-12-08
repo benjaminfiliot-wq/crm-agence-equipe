@@ -2,12 +2,15 @@ import { NextResponse } from 'next/server';
 import path from 'node:path';
 import { z } from 'zod';
 import { KEY_SLOTS, listKeyStatuses, upsertEnvLocal } from '@/lib/keys';
+import { gardeAdmin } from '@/lib/agence/session';
 
 export const dynamic = 'force-dynamic';
 
 const ENV_LOCAL = path.join(process.cwd(), '.env.local');
 
 export async function GET() {
+  const refus = gardeAdmin(undefined, 'configuration'); // CRM : admin seulement (lib/agence/session.ts)
+  if (refus) return refus;
   // masked statuses only — raw values never cross this boundary
   return NextResponse.json({ keys: listKeyStatuses() });
 }
@@ -18,6 +21,8 @@ const SetKeySchema = z.object({
 });
 
 export async function POST(request: Request) {
+  const refus = gardeAdmin(request, 'configuration'); // CRM : admin seulement (lib/agence/session.ts)
+  if (refus) return refus;
   const parsed = SetKeySchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) {
     return NextResponse.json({ error: parsed.error.flatten() }, { status: 400 });

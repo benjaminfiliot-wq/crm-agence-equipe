@@ -7,6 +7,7 @@ import { ingestBrainDump } from '@/lib/brain-dump';
 import { createGBrainProvider, type CaptureInput } from '@/lib/connectors/gbrain';
 import { INTERJECT_UNDO_MS, routeInterject } from '@/lib/interject';
 import { taskHref } from '@/lib/home-today';
+import { gardeAdmin } from '@/lib/agence/session';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
@@ -21,6 +22,8 @@ const Undo = z.object({ id: z.string().min(1) });
  * up). Answers `{ kind, id, href }`.
  */
 export async function POST(req: Request) {
+  const refus = gardeAdmin(req);
+  if (refus) return refus;
   const parsed = Body.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: 'text is required' }, { status: 400 });
   const route = routeInterject(parsed.data.text, realAgents.map((a) => ({ id: a.id, name: a.name })));
@@ -58,6 +61,8 @@ export async function POST(req: Request) {
 
 /** Undo (H-4): removes a task this composer created, within the toast's window. */
 export async function DELETE(req: Request) {
+  const refus = gardeAdmin(req);
+  if (refus) return refus;
   const parsed = Undo.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: 'id is required' }, { status: 400 });
   const tasks = getDb().agentTasks;

@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import { getDb } from '@/lib/data';
+import { gardeAdmin } from '@/lib/agence/session';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
@@ -28,6 +29,8 @@ const Unconfirm = z.object({ clientId: z.string().min(1).max(200), confirmed: z.
  *   { clientId, confirmed: false }             unconfirm (work rows stay)
  */
 export async function POST(req: Request) {
+  const refus = gardeAdmin(req);
+  if (refus) return refus;
   const body = await req.json().catch(() => null);
   const db = getDb();
 

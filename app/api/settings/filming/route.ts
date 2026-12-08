@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import fs from 'node:fs';
 import { dataDir, filmingMode, invalidateModeCache, modeFile, DATA_DIR_NAMES } from '@/lib/paths';
+import { gardeAdmin } from '@/lib/agence/session';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -23,6 +24,8 @@ function state() {
 }
 
 export async function GET() {
+  const refus = gardeAdmin(undefined, 'configuration'); // CRM : admin seulement (lib/agence/session.ts)
+  if (refus) return refus;
   return NextResponse.json(state());
 }
 
@@ -35,6 +38,8 @@ const Body = z.object({ filming: z.boolean() });
  * demo-data/.
  */
 export async function POST(req: Request) {
+  const refus = gardeAdmin(req, 'configuration'); // CRM : admin seulement (lib/agence/session.ts)
+  if (refus) return refus;
   let body: z.infer<typeof Body>;
   try {
     body = Body.parse(await req.json());

@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { paperclipCockpitThread, postCockpitMessage } from '@/founderos/lib/connectors/paperclip';
+import { gardeAdmin } from '@/lib/agence/session';
 
 export const dynamic = 'force-dynamic';
 
@@ -9,10 +10,14 @@ export const dynamic = 'force-dynamic';
  * Async by nature: POST wakes the Conductor; GET polls the thread for replies.
  */
 export async function GET() {
+  const refus = gardeAdmin(undefined);
+  if (refus) return refus;
   return NextResponse.json({ messages: await paperclipCockpitThread(50) });
 }
 
 export async function POST(req: Request) {
+  const refus = gardeAdmin(req);
+  if (refus) return refus;
   let body: { message?: string };
   try {
     body = (await req.json()) as typeof body;

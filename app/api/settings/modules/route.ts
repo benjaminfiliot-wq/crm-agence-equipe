@@ -2,11 +2,14 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { isToggleable } from '@/lib/modules';
 import { getModulesOff, setModulesOff } from '@/lib/modules-server';
+import { gardeAdmin } from '@/lib/agence/session';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 export async function GET() {
+  const refus = gardeAdmin(undefined, 'configuration'); // CRM : admin seulement (lib/agence/session.ts)
+  if (refus) return refus;
   return NextResponse.json({ ok: true, off: getModulesOff() });
 }
 
@@ -14,6 +17,8 @@ const Body = z.object({ href: z.string(), on: z.boolean() });
 
 /** Switch one module on or off. Only rewrites .glados-modules.json; no module data is touched. */
 export async function POST(req: Request) {
+  const refus = gardeAdmin(req, 'configuration'); // CRM : admin seulement (lib/agence/session.ts)
+  if (refus) return refus;
   let body: z.infer<typeof Body>;
   try {
     body = Body.parse(await req.json());

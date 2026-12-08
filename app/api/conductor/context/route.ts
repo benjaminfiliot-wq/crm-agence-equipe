@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { plainScreenContext, screenContextFor, screenTitleFor } from '@/lib/screen-context';
+import { gardeAdmin } from '@/lib/agence/session';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs'; // better-sqlite3 is native — keep off the edge runtime
@@ -11,6 +12,8 @@ const CONTEXT_BUDGET_MS = 2500;
 
 /** What the Wizard panel tells the agent about the screen it's docked on. */
 export async function GET(req: Request) {
+  const refus = gardeAdmin(req);
+  if (refus) return refus;
   const path = new URL(req.url).searchParams.get('path') ?? '/';
   const fallback = new Promise<{ title: string; context: string }>((resolve) =>
     setTimeout(() => resolve({ title: screenTitleFor(path), context: plainScreenContext(screenTitleFor(path)) }), CONTEXT_BUDGET_MS),

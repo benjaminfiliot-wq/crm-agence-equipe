@@ -4,6 +4,7 @@ import { runAndStoreCommsDigest } from '@/lib/comms-digest-run';
 import { DIGEST_SCHEDULE } from '@/lib/cron-runner';
 import { foMode, sampleDigestBody } from '@/lib/fo-sample';
 import { cronEnabled } from '@/lib/gates';
+import { gardeAdmin } from '@/lib/agence/session';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
@@ -17,6 +18,8 @@ export const runtime = 'nodejs';
  * POST  build one now from the comms feed (free reads, nothing sent) and store it.
  */
 export async function GET(req: Request) {
+  const refus = gardeAdmin(req);
+  if (refus) return refus;
   const db = getDb();
   const latest = db.commsDigests.latest();
   const mode = foMode(req.url, latest === null);
@@ -38,6 +41,8 @@ export async function GET(req: Request) {
 }
 
 export async function POST() {
+  const refus = gardeAdmin(undefined);
+  if (refus) return refus;
   try {
     const row = await runAndStoreCommsDigest();
     return NextResponse.json({ ok: true, digest: row }, { status: 201 });

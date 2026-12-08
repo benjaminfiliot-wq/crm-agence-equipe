@@ -11,6 +11,7 @@ import {
 } from '@/founderos/lib/board-deliverables';
 import { clampPreview, previewKind } from '@/founderos/lib/deliverable-preview';
 import { getDb } from '@/lib/data';
+import { gardeAdmin } from '@/lib/agence/session';
 
 export const dynamic = 'force-dynamic';
 
@@ -32,6 +33,8 @@ export const dynamic = 'force-dynamic';
  * (logic + guard live in lib/board-deliverables).
  */
 export async function GET(request: Request) {
+  const refus = gardeAdmin(request);
+  if (refus) return refus;
   const url = new URL(request.url);
   const file = url.searchParams.get('file');
 

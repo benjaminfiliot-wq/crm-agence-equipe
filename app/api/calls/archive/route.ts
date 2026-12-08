@@ -5,6 +5,7 @@ import { plaudIngestConfigured } from '@/lib/connectors/plaud';
 import { foMode, sampleRecordings } from '@/lib/fo-sample';
 import { setupHrefFor } from '@/lib/integrations-catalog';
 import { CallRecordingSourceSchema } from '@/lib/schemas';
+import { gardeAdmin } from '@/lib/agence/session';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
@@ -17,6 +18,8 @@ export const runtime = 'nodejs';
  * the box. A Fathom failure is reported per source and never blanks the list.
  */
 export async function GET(req: Request) {
+  const refus = gardeAdmin(req);
+  if (refus) return refus;
   const url = new URL(req.url);
   const rawSource = url.searchParams.get('source');
   const source = rawSource ? CallRecordingSourceSchema.safeParse(rawSource) : null;

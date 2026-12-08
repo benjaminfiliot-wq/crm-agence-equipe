@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { NextResponse } from 'next/server';
 import { mediaRootFor, resolveChatDb } from '@/lib/connectors/whatsapp';
+import { gardeAdmin } from '@/lib/agence/session';
 
 export const dynamic = 'force-dynamic';
 
@@ -29,6 +30,8 @@ const TYPES: Record<string, string> = {
  * voice notes and video can seek instead of re-downloading.
  */
 export async function GET(req: Request) {
+  const refus = gardeAdmin(req);
+  if (refus) return refus;
   const rel = new URL(req.url).searchParams.get('f') ?? '';
   if (!rel || rel.includes('..') || path.isAbsolute(rel)) {
     return NextResponse.json({ error: 'bad path' }, { status: 400 });

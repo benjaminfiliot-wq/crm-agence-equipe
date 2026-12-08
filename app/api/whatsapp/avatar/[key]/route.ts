@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { NextResponse } from 'next/server';
 import { avatarPathFor, profileDirFor, resolveChatDb } from '@/lib/connectors/whatsapp';
+import { gardeAdmin } from '@/lib/agence/session';
 
 export const dynamic = 'force-dynamic';
 
@@ -16,6 +17,8 @@ export const dynamic = 'force-dynamic';
  * read primitive for any file the server can reach.
  */
 export async function GET(_req: Request, { params }: { params: { key: string } }) {
+  const refus = gardeAdmin(_req);
+  if (refus) return refus;
   if (!/^[0-9]{5,25}$/.test(params.key)) {
     return NextResponse.json({ error: 'bad key' }, { status: 400 });
   }
