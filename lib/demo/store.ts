@@ -5,6 +5,7 @@ import { assertSeedTarget, dataDir, dataPath, filmingMode } from '@/lib/paths';
 import { seedDemoDatabase } from './seed-v1';
 import { clearSiteTables, seedFromSite, writeSiteFiles } from './company';
 import { writeDemoBrain } from './brain';
+import { seedAgenceDemo } from './agence';
 import company from './company.json';
 
 /**
@@ -21,14 +22,17 @@ import company from './company.json';
  *      over everything it models: agents, tasks, runs, crons, skills,
  *      workflows, funnel, social, DMs, trading, brand deals, AdPilot, Drift
  *      and the Wizard's projects,
- *   4. the Optimal Engine markdown store and its stub CLI (./brain.ts).
+ *   4. the Optimal Engine markdown store and its stub CLI (./brain.ts),
+ *   5. the fictional agency of the CRM (./agence.ts): three people, twenty
+ *      prospects, calls, appointments, two projects and payments, all DÉMO.
  *
  * Every date is moved to "now" as it is written, and the store is rebuilt when
  * it is a week old, so the charts never age out of their 30-day windows.
  * Nothing here ever touches data/.
  */
 
-const MARKER = '.demo-seeded-at';
+// Rebuild FounderOS-only demo stores even if their previous seed is recent.
+const MARKER = '.demo-agence-seeded-at';
 const MAX_AGE_MS = 7 * 86_400_000;
 
 type Company = { exportedAt: string } & Record<string, unknown>;
@@ -89,6 +93,7 @@ export function buildDemoStore(now = Date.now()): { pages: number } {
     if (d.status === 'Paid') db.brandDeals.upsert({ dealId: `r-${1040 + i}`, outcome: 'won', amountUsd: d.amountAgreedUsd ?? d.dealValueUsd, updatedAt });
     if (d.status === 'Declined') db.brandDeals.upsert({ dealId: `r-${1040 + i}`, outcome: 'lost', amountUsd: d.dealValueUsd, updatedAt });
   });
+  seedAgenceDemo(db, new Date(now));
   db.close();
   writeSiteFiles(site);
   const pages = writeDemoBrain();
