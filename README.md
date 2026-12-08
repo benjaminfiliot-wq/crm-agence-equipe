@@ -72,6 +72,34 @@ npm run build
 npm start
 ```
 
+### Installation pour l'équipe (Docker, en local)
+
+Le CRM s'installe sur une machine de l'agence (PC ou mini-PC, x86 ou ARM64) avec `docker compose`, et l'équipe l'ouvre par le
+réseau local ou par Tailscale. Il n'est jamais exposé sur Internet. Pas à pas, sauvegarde, restauration et risques :
+[`docs/HEBERGEMENT.md`](docs/HEBERGEMENT.md).
+
+```bash
+mkdir secrets && docker compose build
+docker compose run --rm comptes    # mots de passe initiaux écrits dans ./secrets
+docker compose up -d               # http://127.0.0.1:4100
+```
+
+## Automatisations
+
+Sans n8n : elles tournent dans l'application (ordonnanceur `GLADOS_CRON=1`, un seul hôte) et écrivent au journal.
+
+- **Cal.com vers opportunité** : une réservation lue crée ou met à jour l'entreprise, le contact et l'opportunité (« Découverte »),
+  sans doublon si elle est relue ; le RDV reste relié à la personne qui l'a pris.
+- **Demande « Entreprise » du site** : `POST /api/agence/demandes`, protégée par un jeton partagé, schéma strict et limite de débit ;
+  elle crée l'opportunité à « Qualification » et une alerte dans « Aujourd'hui ». Contrat : [`docs/API-DEMANDES.md`](docs/API-DEMANDES.md).
+- **3 jours sans action** : une tâche pour le responsable de l'opportunité ouverte sans prochaine action.
+- **Brief du matin** (page « Aujourd'hui ») : rappels en retard, RDV du jour, opportunités sans prochaine action, demandes reçues,
+  selon le périmètre de chacun. Aucun modèle de langage.
+
+Les vues de **Suivi** (sans prochaine action, réponses non traitées, devis en attente, paiements à vérifier, projets bloqués,
+incidents ouverts) sont bornées au périmètre du rôle ; les **Projets** suivent un pipeline de livraison (prérequis, plan, prototype,
+tests, recette, production, stabilisation, maintenance ou transfert) avec jalons et journal des changements d'étape.
+
 ## Mode démo
 
 Une copie neuve s'ouvre en **mode démo** : des entreprises, contacts, appels, RDV, opportunités, projets et
@@ -144,12 +172,23 @@ Le jeu de démonstration, vu par le `directeur` (admin) puis par un prospecteur 
 | Un prospecteur sur une page d'admin : accès refusé | Mes RDV |
 | ![Offres, vue de l'admin](docs/captures/admin-offres.png) | ![Offres, vue d'un prospecteur](docs/captures/prospecteur-offres.png) |
 | Offres : catalogue d'exemple (« EXEMPLE »), fourchettes fictives réservées à l'admin | Offres : le prospecteur ne reçoit aucun montant |
+| ![Brief du matin](docs/captures/admin-brief-du-matin.png) | ![Brief du matin, vue d'un prospecteur](docs/captures/prospecteur-brief-du-matin.png) |
+| Aujourd'hui : brief du matin (admin) | Aujourd'hui : le même brief, borné au périmètre du prospecteur |
+| ![Suivi : sans prochaine action](docs/captures/admin-suivi-sans-action.png) | ![Suivi : paiements à vérifier](docs/captures/admin-suivi-paiements.png) |
+| Suivi : sans prochaine action | Suivi : paiements à vérifier (admin seulement) |
+| ![Suivi : réponses non traitées](docs/captures/admin-suivi-reponses.png) | ![Suivi : devis en attente](docs/captures/admin-suivi-devis.png) |
+| Suivi : réponses non traitées | Suivi : devis en attente |
+| ![Suivi : projets bloqués](docs/captures/admin-suivi-projets-bloques.png) | ![Suivi : incidents ouverts](docs/captures/admin-suivi-incidents.png) |
+| Suivi : projets bloqués | Suivi : incidents ouverts |
+| ![Projets : pipeline de livraison](docs/captures/admin-projets-livraison.png) | ![Projets, vue d'un prospecteur](docs/captures/prospecteur-projets-lecture.png) |
+| Projets : un tableau par étape, jalons, journal des étapes | Projets : lecture seule, limités à ses dossiers |
 
 ## Limites connues
 
-- Quelques écrans hérités de FounderOS gardent des libellés en anglais : Tâches, Clients (travaux), Réglages,
-  Intégrations, Boîte de réception. Ils sont réservés à l'admin, sauf Tâches, et ne
-  concernent pas le parcours des prospecteurs. Les écrans de l'agence, eux, sont entièrement en français.
+- Les écrans hérités de FounderOS (Tâches, Clients, Réglages, Intégrations, Boîte de réception) sont traduits dans l'apparence par
+  défaut. Restent en anglais : l'apparence « glados » (choisissable dans Réglages), certains panneaux de la boîte de réception, les
+  messages d'état des connecteurs, les messages d'erreur renvoyés par l'API et le contenu de démonstration hérité de FounderOS
+  (titres de tâches, agents, conversations d'exemple).
 - Le socle FounderOS garde des modules sans écran dans la navigation (laboratoire, base de connaissances,
   graphe d'agents) parce que la couche de stockage (`lib/db.ts`) les instancie : les retirer demande de la
   réécrire. Leurs routes d'API sont refusées aux prospecteurs.
