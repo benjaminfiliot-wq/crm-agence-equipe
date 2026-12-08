@@ -1,53 +1,45 @@
-# FounderOS (on GladOS): project notes for coding agents
+# crm-agence : notes pour les agents de code
 
-Read this first. Same rules apply to any agent (see AGENTS.md).
+À lire en premier. Les mêmes règles valent pour tout agent (voir AGENTS.md).
 
-## What this is
-A Next.js 14 (app router) + SQLite personal operating system. One database
-(`lib/db.ts`, opened via `lib/data.ts`), typed with zod schemas in
-`lib/schemas.ts`. Pages under `app/`, shared UI under `components/`, domain
-logic and connectors under `lib/`. Tests are vitest (`tests/`), including
-`smoke.test.ts` (every page renders) and `smoke-api.test.ts` (every GET route
-answers 200).
+## Ce que c'est
+Variante À PLUSIEURS de FounderOS (MIT) : un CRM d'agence en Next.js 14 (app router) et SQLite, avec un admin
+et des prospecteurs. Une base (`lib/db.ts`, ouverte via `lib/data.ts`), typée par des schémas zod
+(`lib/schemas.ts`, `lib/agence/schemas.ts`). Pages dans `app/`, interface partagée dans `components/`, logique
+métier et connecteurs dans `lib/`. Tests Vitest dans `tests/`, dont `smoke.test.ts` (chaque page se rend),
+`smoke-api.test.ts` (chaque route GET répond) et `droits-routes.test.ts` (chaque route d'API, chaque méthode,
+contrôle des droits).
 
-FounderOS v3 is the GladOS codebase plus two things of its own:
-- `founderos/`: the FounderOS v1 Agents board and Social pages (`app/agents`,
-  `app/social`) and the UI they need. They read GladOS's database and
-  connectors; nothing in `founderos/` has its own data layer.
-- `lib/demo/`: the demo company. A fresh clone runs in demo mode (Filming, in
-  GladOS's words) and `lib/demo/store.ts` builds `demo-data/` from it on first
-  start. Demo rows never go into `data/`.
+## Où est quoi
+- `lib/agence/` : le métier. `droits.ts` (rôles, pages et routes permises), `session.ts` (`exiger`, `gardeAdmin`),
+  `perimetre.ts` (qui voit quoi, fonctions pures), `doublons.ts` (pas de double appel), `equipe.ts` (stats),
+  `funnel.ts` (calculé sur le journal des étapes), `prospection.ts`, `catalogue.ts` (types, validation, catalogue D'EXEMPLE fictif), `catalogue-source.ts` (lit le vrai catalogue,
+  fichier JSON hors du dépôt désigné par `CRM_CATALOGUE`, sinon l'exemple), `service.ts`.
+- `lib/db-ext/agence.ts` : tables `agence_*`, migrations idempotentes, dont `agence_journal` (journal d'activité)
+  et `agence_etapes` (changements d'étape des opportunités).
+- `lib/comptes.ts` : comptes multiples, mots de passe hachés, sessions. Base à part (`.crm-comptes/`, ignorée).
+- `lib/demo/agence.ts` : données de démonstration FICTIVES (adresses en `.invalid`, numéros en 01 99 00).
+- `middleware.ts` + `lib/auth-gate.ts` : première barrière, refuse avant d'atteindre la page ou la route.
+- `scripts/verif-publication.mjs` : refuse e-mails réels, clés, numéros, chemins personnels (fichiers et historique).
 
-## Project board
-`docs/PROJECTS.md` is the live board of what is being built here, its
-state, and what each step is waiting on. Read it at the start of every
-session, right after this file. Update it before the session ends whenever
-a step changes state, a blocker clears, or a new project starts. Absolute
-dates only. Its `## Checklist` section is rendered under the terminal input by
-the status line: keep it in sync with the tables (tick items when done, add
-new ones, `!` prefix = waiting on the operator). Multi-step projects have a folder
-under `docs/projects/<name>/` with `TASKS.md`; when the operator picks a project,
-read its folder first and brief them from it. Shipped projects move to
-`docs/projects/_done/`, never deleted.
+## Règles de la maison
+- **Honnête ou absent.** Aucune métrique factice, aucun état « connecté » inventé. Une intégration non configurée
+  affiche « Non configurée » avec un lien de configuration.
+- **Aucun secret dans le dépôt.** Seul `.env.example` est suivi ; les clés passent par `lib/creds.ts`.
+  Les mots de passe initiaux des comptes sont écrits hors du dépôt (`~/.crm-agence-secrets/`).
+- **Rien de personnel** : ni e-mail, ni nom, ni numéro réels, ni prospect réel, dans le code, les tests ou
+  l'historique. Données de démonstration fictives seulement.
+- **Aucun nom de personne, même fictif** : les personnes de la démo, des tests et des exemples portent un grade ou une
+  fonction (`directeur`, `chef-projet`, `commercial` ; « Gérant », « Directrice financière »), jamais un prénom.
+- **Aucune donnée commerciale de l'agence dans le dépôt** : ni offre réelle, ni fourchette, ni nom de marque. Le vrai
+  catalogue est un fichier JSON hors du dépôt (`CRM_CATALOGUE`) ; l'exemple du dépôt a des montants fictifs (111, 2 222…). `npm run verif-publication` doit passer.
+- **Droits côté serveur** : toute route d'API vérifie la session (`exiger` ou `gardeAdmin`) ; une lecture est
+  bornée à la personne connectée (`lib/agence/perimetre.ts`) ; toute écriture laisse une ligne au journal.
+- **Pas d'emoji dans l'interface.** Icônes en trait seulement.
+- **Chaque couleur est un jeton** de `app/globals.css`.
+- Avant de dire qu'un changement fonctionne : `npm test`, `npm run typecheck` (et `npm run build` si l'on touche aux pages).
+- Aucun code de Twenty (AGPL) : voir NOTICE.
 
-## House rules
-- **Honest or absent.** No placeholder metrics, fake "connected" states, or
-  demo text dressed as real data. An unconfigured integration shows a
-  *Not configured* badge and a *Set up* link (`SetupLink` / `setupHrefFor`;
-  `tests/setup-links.test.ts` enforces it).
-- **Never commit secrets.** Only `.env.example` is tracked. Keys are read
-  through `lib/creds.ts`.
-- **No emojis in UI.** Inline stroke icons only.
-- **Every colour is a token** in `app/globals.css`; no raw hex in components.
-- Keep the seed structural (`lib/seed.ts` seeds departments only): real data
-  (`data/`) starts blank. Demo content belongs in `lib/demo/` and only ever
-  reaches `demo-data/`.
-- Run `npm test` and `npm run typecheck` before claiming a change works.
-
-## Env
-`GLADOS_DEFAULT_MODE` (`demo` unless set to `real`: what a fresh clone opens
-on), `GLADOS_DB` (db path), `GLADOS_HOST` (bind address; loopback until a password
-exists), `GLADOS_PASSWORD_HASH` + `GLADOS_SESSION_SECRET` (written by Setup →
-Security, never hand-set),
-`BRAIN_PROVIDER` / `GBRAIN_BIN` / `GBRAIN_STORE` (brain), plus connector keys
-listed in `.env.example`.
+## Environnement
+`GLADOS_DEFAULT_MODE` (démo sauf `real`), `DEMO_MODE=1|0`, `GLADOS_DB`, `GLADOS_HOST`, `CRM_COMPTES`
+(identifiant:Nom:rôle,…), `CRM_CATALOGUE` (chemin du catalogue d'offres hors du dépôt), `CRM_COMPTES_DB`, `CRM_SECRETS_DIR`, `CRM_LIEN_RESERVATION`, `CALCOM_API_KEY`. Voir `.env.example`.

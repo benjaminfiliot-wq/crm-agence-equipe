@@ -1,177 +1,176 @@
-# FounderOS
+# crm-agence
 
-## Your AI-powered command center for a one-person company
+CRM d'agence **à plusieurs** : un admin et des prospecteurs qui phonent, prennent des rendez-vous, suivent leurs
+opportunités et gèrent leurs clients, chacun dans son périmètre, avec un journal d'activité commun et un funnel
+calculé sur ce qui s'est vraiment passé.
 
-FounderOS brings the moving parts of a small business into one place: clients,
-comms, social growth, finances, knowledge, and a roster of AI-assisted agents.
-You set the direction; your departments and team work from the same operating
-picture.
+C'est une variante de [FounderOS](https://github.com/Bennettxai/FounderOS) (licence MIT) : même socle (Next.js 14,
+SQLite, mode démo, intégrations), mais pensée pour une équipe. Aucun service payant n'est nécessaire.
 
-## Tech stack
+## Différence avec FounderOS : seul ou à plusieurs
 
-FounderOS is a single Node.js app. There is no separate backend, database
-server, or Docker setup to run.
+| | FounderOS | crm-agence |
+| --- | --- | --- |
+| Pour qui | un fondateur seul | une équipe : un admin et des prospecteurs |
+| Comptes | un mot de passe d'opérateur | un compte par personne, rôles vérifiés côté serveur |
+| Qui voit quoi | tout, pour tous | chacun ne voit que ses prospects, ses appels, ses RDV et ses clients ; l'admin voit tout |
+| Prospects | à soi | attribués à une personne ; l'admin réattribue ; aucun double appel |
+| Traçabilité | aucune | journal d'activité : qui a fait quoi et quand |
+| Funnel | projection sur l'état actuel | calculé sur le journal réel des changements d'étape |
+| Modules | trading, publicité, laboratoire, réseaux sociaux… | retirés : seul le CRM reste |
 
-| Layer | What it uses |
+## Rôles
+
+| Rôle | Ce qu'il peut faire |
 | --- | --- |
-| Runtime | [Node.js](https://nodejs.org/en/download) 22 LTS (what CI runs), [npm](https://docs.npmjs.com) |
-| Framework | [Next.js 14](https://nextjs.org/docs/14) (App Router), [React 18](https://react.dev), [TypeScript 5](https://www.typescriptlang.org) |
-| Styling | [Tailwind CSS 3](https://v3.tailwindcss.com), [PostCSS](https://postcss.org), [Geist and Geist Mono](https://vercel.com/font) (bundled locally), [lucide-react](https://lucide.dev), [simple-icons](https://simpleicons.org) |
-| Storage | [SQLite](https://sqlite.org) through [`better-sqlite3`](https://github.com/WiseLibs/better-sqlite3), kept in local files under `data/` (your workspace) and `demo-data/` (the demo company) |
-| Validation | [zod](https://zod.dev) |
-| Visuals | [d3-force](https://d3js.org/d3-force) for the knowledge graph |
-| AI | [Vercel AI Gateway](https://vercel.com/docs/ai-gateway) (`AI_GATEWAY_API_KEY`) for agent chat; `LLM_PROVIDER=stub` runs offline |
-| Integrations | IMAP/SMTP ([imapflow](https://github.com/postalsys/imapflow), [nodemailer](https://nodemailer.com)), [Slack](https://docs.slack.dev), [Notion](https://developers.notion.com), [Stripe](https://docs.stripe.com), iCal ([node-ical](https://github.com/jens-maus/node-ical)), plus HTTP connectors for the rest |
-| Tests and tooling | [Vitest](https://vitest.dev), [`tsc --noEmit`](https://www.typescriptlang.org/docs/handbook/compiler-options.html), [tsx](https://tsx.is) for scripts, [GitHub Actions](https://docs.github.com/actions) CI (typecheck and tests on every push) |
+| **Admin** | Tout : équipe, attribution et réattribution, journal complet, fourchettes de prix internes, finances, réglages, intégrations, comptes. Filtre n'importe quelle vue par personne. |
+| **Prospection et RDV** (les prospecteurs) | Ses prospects, ses appels, ses RDV, ses opportunités et ses clients : lecture, création et modification. Lit les offres et les projets, sans fourchettes de prix. Voit son propre journal. Ne voit ni les finances, ni les réglages, ni les autres prospecteurs. |
 
-### Tools it works with
+Les droits sont appliqués à deux endroits, côté serveur : le middleware refuse avant d'atteindre la page, puis
+chaque route d'API revérifie la session. Masquer un bouton ne suffit jamais. Un test parcourt **chaque route de
+l'API et chaque méthode** pour s'en assurer (`tests/droits-routes.test.ts`).
 
-These are the services FounderOS is built around. Every one is optional: connect
-it from **Integrations**, and until you do it shows as not configured.
+Écrans de l'équipe : **Aujourd'hui**, **Prospection** (la liste d'appels du jour), **Mes appels**, **Entreprises**,
+**Contacts**, **Opportunités**, **RDV**, **Funnel**, **Journal** ; pour l'admin en plus : **Équipe** (activité de
+chacun, attribution), **Offres** (le catalogue et ses fourchettes, voir « Catalogue d'offres »), **Projets**, **Finances**, **Intégrations**.
 
-| Area | Tools |
-| --- | --- |
-| AI and agents | [Vercel AI Gateway](https://vercel.com/docs/ai-gateway) (agent and Wizard chat, [Claude](https://claude.com) models by default), [Superset, now Paradev](https://paradev.com) (opens a coding or writing agent in its own workspace) |
-| Memory | [Optimal Engine](https://github.com/Miosa-osa/OptimalEngine) through the [G-Brain CLI](https://github.com/garrytan/gbrain) (searchable knowledge base), [Obsidian](https://obsidian.md) |
-| Inbox and calendar | Any IMAP/SMTP mailbox ([Gmail app passwords](https://support.google.com/accounts/answer/185833) work), [Google Calendar over CalDAV](https://developers.google.com/workspace/calendar/caldav/v2/guide), [Slack](https://slack.com), [WhatsApp](https://www.whatsapp.com) |
-| Clients | [Notion](https://www.notion.com) |
-| Money | [Stripe](https://stripe.com), [PayPal](https://www.paypal.com), [FanBasis, now Commas](https://commas.com), [Wise](https://wise.com) |
-| Audience and growth | [Zernio](https://zernio.com) (social accounts and posting), [Beehiiv](https://www.beehiiv.com) (newsletter), [ManyChat](https://manychat.com) (Instagram DMs), [Meta Ads](https://www.facebook.com/business/ads) |
-| Calls and voice | [Fathom](https://www.fathom.ai) (call notes), [Plaud](https://www.plaud.ai) (voice recorder), [Wispr Flow](https://wisprflow.ai) (dictation) |
+## Installation
 
-WhatsApp and Wispr Flow read the apps' local data, so they need macOS.
-
-### What you need to run and build it
-
-**Required**
-
-- **[Node.js 22 LTS](https://nodejs.org/en/download)** and **[npm](https://docs.npmjs.com)** (bundled with Node). CI runs on Node 22.
-  Newer releases can crash `better-sqlite3` inside the test runner (seen on
-  Node 24.20 as `Assertion failed: (env) != nullptr`), so use 22 if `npm test`
-  fails that way.
-- **[Git](https://git-scm.com)**, to clone the repo.
-- **A C/C++ toolchain**, only if `better-sqlite3` has no prebuilt binary for
-  your platform and has to compile during `npm ci` (see
-  [node-gyp's setup notes](https://github.com/nodejs/node-gyp#installation)):
-  - macOS: `xcode-select --install` ([Xcode Command Line Tools](https://developer.apple.com/xcode/resources/))
-  - Debian/Ubuntu: `sudo apt install build-essential python3`
-  - Windows: [Visual Studio Build Tools](https://visualstudio.microsoft.com/downloads/) with the "Desktop development with C++"
-    workload
-
-That is all the demo needs. No API keys, accounts, or database server.
-
-**Optional**
-
-- **[Vercel AI Gateway](https://vercel.com/docs/ai-gateway) key** (`AI_GATEWAY_API_KEY`), to talk to agents.
-- **Credentials for the tools you connect** (email, Slack, Notion, Stripe, and
-  others). See [Connect your tools](#connect-your-tools) and
-  [`.env.example`](.env.example).
-- **[Bun](https://bun.sh) and the [G-Brain CLI](https://github.com/garrytan/gbrain)**, for local knowledge search. See
-  [Optional knowledge search](#optional-knowledge-search).
-
-## Getting started
-
-### Prerequisites
-
-- [Node.js 22 LTS](https://nodejs.org/en/download)
-- [npm](https://docs.npmjs.com)
-
-You do not need API keys or external accounts to try the demo. See
-[What you need to run and build it](#what-you-need-to-run-and-build-it) for the
-full list.
-
-### Clone the repo
+Prérequis : [Node.js 22](https://nodejs.org/en/download) (avec npm) et Git. Sans binaire `better-sqlite3`
+précompilé pour votre système, installez la chaîne C/C++ décrite par
+[node-gyp](https://github.com/nodejs/node-gyp#installation).
 
 ```bash
-git clone https://github.com/Bennettxai/FounderOS.git
-cd FounderOS
-```
-
-### Install dependencies
-
-```bash
+git clone <ce dépôt> crm-agence && cd crm-agence
+node --version        # v22.x
 npm ci
-```
-
-### Start FounderOS
-
-```bash
+npm run comptes:init
 npm run dev
 ```
 
-Open [http://localhost:4100](http://localhost:4100). On first start, FounderOS
-opens in demo mode with a fictional company, sample departments, agents, tasks,
-brand deals, social accounts, campaigns, and knowledge. Demo content is built
-under `demo-data/`; it never writes into your `data/` directory.
+Ouvrez http://127.0.0.1:4100.
 
-## What you can do
+### Comptes
 
-- **Run your business:** use the command center, client funnel, inbox, finances,
-  and department workspaces to see what needs attention.
-- **Work with agents:** review the agent roster, task lanes, run history, and
-  conversations from the Agents board.
-- **Grow your audience:** manage social accounts, campaigns, brand deals, and
-  content workflows.
-- **Keep company context close:** search your knowledge base and connect the
-  tools your business already uses.
-
-FounderOS is useful without integrations. Unconfigured connectors stay clearly
-marked until you add credentials; the app does not pretend they are connected.
-
-## Connect your tools
-
-Open **Integrations** to configure the services you want to use, such as email,
-[Slack](https://slack.com), [Notion](https://www.notion.com),
-[WhatsApp](https://www.whatsapp.com), [Stripe](https://stripe.com),
-[PayPal](https://www.paypal.com), [Beehiiv](https://www.beehiiv.com), or
-[Zernio](https://zernio.com). Keep keys in
-your local `.env.local` file; see [`.env.example`](.env.example) for supported
-environment variables. Never commit credentials.
-
-## Use your own business
-
-In **Settings**, turn **Filming mode** off to leave the fictional demo company
-and use your own workspace. Your `data/` directory starts blank. To have a fresh
-install start in this mode, set:
+`npm run comptes:init` crée les comptes manquants. Sans configuration, il crée trois comptes de démonstration :
+`directeur` (admin), `chef-projet` et `commercial` (prospecteurs) : les personnes sont désignées par leur grade, jamais
+par un prénom. Pour une vraie équipe, donnez la liste (`identifiant:Nom:rôle`, rôle `admin` ou `prospection-rdv`) :
 
 ```bash
-GLADOS_DEFAULT_MODE=real
+CRM_COMPTES="direction:Direction:admin,equipe-1:Commercial:prospection-rdv,equipe-2:Stagiaire:prospection-rdv" npm run comptes:init
 ```
 
-## Keep it local or set a password
+Les mots de passe initiaux sont générés et écrits **hors du dépôt**, dans
+`~/.crm-agence-secrets/comptes-initiaux.txt` (ou `CRM_SECRETS_DIR`), sans être affichés. Chaque personne change le
+sien à la première connexion. L'admin peut réinitialiser un compte dans **Réglages**. Les hachages et les sessions
+sont dans `.crm-comptes/comptes.db` (ignoré par Git).
 
-On first run, FounderOS has no login and binds to `127.0.0.1`, so it is only
-reachable from your computer. Before accessing it from another device, open
-**Settings → Security** and set an operator password. FounderOS will then
-require that password for app pages and API routes.
-
-## Optional knowledge search
-
-FounderOS can search a local markdown knowledge base with the
-[G-Brain CLI](https://github.com/garrytan/gbrain). It installs with
-[Bun](https://bun.sh):
+### Production locale
 
 ```bash
-bun install -g github:garrytan/gbrain
-gbrain init --pglite --no-embedding
-gbrain import /path/to/your/notes --no-embed
-```
-
-Set `GBRAIN_BIN` and `GBRAIN_STORE` in `.env.local`. The embedded store is
-single-writer: use the CLI or a long-running `gbrain serve`, not both at once.
-
-## Development
-
-```bash
-npm test
-npm run typecheck
 npm run build
+npm start
 ```
 
-Use `npm run preview` to build and serve a production-like review version. It
-uses a separate `.next-preview` build directory, leaving the development
-server's `.next` output alone.
+## Mode démo
 
-## License
+Une copie neuve s'ouvre en **mode démo** : des entreprises, contacts, appels, RDV, opportunités, projets et
+paiements **entièrement fictifs** (adresses en `.invalid`, numéros en `01 99 00`), répartis entre `directeur`, `chef-projet` et
+`commercial`, avec un journal d'activité et un historique d'étapes plausibles. Ces données sont écrites uniquement dans
+`demo-data/` (ignoré par Git) et jamais mélangées aux vraies.
 
-MIT. See [LICENSE](LICENSE).
+- `DEMO_MODE=1` force la démo (instance de visite) ; `DEMO_MODE=0` force le mode réel.
+- Pour démarrer à blanc : `GLADOS_DEFAULT_MODE=real`, ou quittez la démo dans **Réglages**. Les fiches commencent
+  vides dans `data/` ; seuls le catalogue d'offres (celui d'exemple, ou le vôtre : voir ci-dessous) et les structures nécessaires sont préinstallés.
+
+## Catalogue d'offres
+
+Le dépôt est public : il ne contient **aucune offre réelle ni aucun montant réel**. Il livre un **catalogue d'exemple**
+(`lib/agence/catalogue.ts`) : « Offre d'entrée », « Offre phare », « Sur mesure », pour deux niches d'exemple, avec des
+montants manifestement fictifs (111, 2 222…). L'écran **Offres** le signale « exemple », avec la raison.
+
+Pour utiliser le catalogue de votre agence, écrivez-le dans un fichier JSON **hors du dépôt** et indiquez son chemin :
+
+```bash
+# .env.local (ignoré par Git)
+CRM_CATALOGUE=/chemin/hors/du/depot/catalogue.json
+```
+
+```json
+{
+  "offres": [
+    {
+      "code": "phare-v1", "palier": "sur_mesure", "niche": "Ma niche", "niveau": "Offre phare", "nom": "Mon offre",
+      "version": "v1", "validation": "hypothese", "source": "ma source",
+      "fourchettes": { "initialMin": 8000, "initialMax": 15000, "mensuelMin": 500, "mensuelMax": 800, "note": null }
+    }
+  ]
+}
+```
+
+`palier` vaut `outil` ou `sur_mesure` ; `validation`, `hypothese` ou `validee` ; un montant absent s'écrit `null`, et un sur
+mesure sans fourchette porte la note `sur devis selon le besoin`. Le fichier est lu et validé au démarrage (zod). Absent
+ou invalide, le CRM retombe sur l'exemple **et le dit** sur l'écran Offres. Les fourchettes restent réservées à l'admin :
+un prospecteur ne les reçoit jamais, et aucun montant d'une proposition ne vient d'un modèle de langage.
+
+## Configuration de Cal.com
+
+Cal.com sert à prendre les rendez-vous ; le CRM les **lit** par l'API publique, sans webhook ni exposition publique.
+
+1. Dans `.env.local` (ignoré par Git), renseignez `CRM_LIEN_RESERVATION` avec le lien public de réservation de
+   l'agence : il s'affiche sur la fiche contact.
+2. Renseignez `CALCOM_API_KEY` dans **Intégrations → Clés API** ou dans `.env.local`
+   (Cal.com → Settings → Developer → API keys) pour autoriser la lecture des réservations.
+3. **Intégrations → Lire les réservations Cal.com** importe les réservations, une seule fois chacune.
+
+Sans clé, Cal.com reste « Non configuré » : le CRM ne simule jamais une connexion. En démo, la même commande
+utilise des réservations fictives, sans accès à Cal.com. Les autres intégrations sont facultatives
+(voir [`.env.example`](.env.example)). Ne versionnez aucune clé.
+
+## Captures (données de démonstration)
+
+Le jeu de démonstration, vu par le `directeur` (admin) puis par un prospecteur (le `chef-projet`). Les captures sont dans
+[`docs/captures/`](docs/captures/).
+
+| | |
+| --- | --- |
+| ![Aujourd'hui, vu par l'admin](docs/captures/admin-aujourdhui.png) | ![Équipe, vue réservée à l'admin](docs/captures/admin-equipe.png) |
+| Aujourd'hui (admin) | Équipe : activité de chacun et attribution |
+| ![Funnel](docs/captures/admin-funnel.png) | ![Journal](docs/captures/admin-journal.png) |
+| Funnel calculé sur le journal des étapes | Journal d'activité de l'équipe |
+| ![Prospection, vue d'un prospecteur](docs/captures/prospecteur-prospection.png) | ![Mes appels](docs/captures/prospecteur-appels.png) |
+| Prospection (un prospecteur ne voit que ses prospects) | Mes appels |
+| ![Accès refusé](docs/captures/prospecteur-interdit.png) | ![RDV](docs/captures/prospecteur-rdv.png) |
+| Un prospecteur sur une page d'admin : accès refusé | Mes RDV |
+| ![Offres, vue de l'admin](docs/captures/admin-offres.png) | ![Offres, vue d'un prospecteur](docs/captures/prospecteur-offres.png) |
+| Offres : catalogue d'exemple (« EXEMPLE »), fourchettes fictives réservées à l'admin | Offres : le prospecteur ne reçoit aucun montant |
+
+## Limites connues
+
+- Quelques écrans hérités de FounderOS gardent des libellés en anglais : Tâches, Clients (travaux), Réglages,
+  Intégrations, Boîte de réception. Ils sont réservés à l'admin, sauf Tâches, et ne
+  concernent pas le parcours des prospecteurs. Les écrans de l'agence, eux, sont entièrement en français.
+- Le socle FounderOS garde des modules sans écran dans la navigation (laboratoire, base de connaissances,
+  graphe d'agents) parce que la couche de stockage (`lib/db.ts`) les instancie : les retirer demande de la
+  réécrire. Leurs routes d'API sont refusées aux prospecteurs.
+- Le funnel ne compte que les opportunités qui ont un historique d'étapes. Celles reprises d'avant le journal sont
+  comptées à part, sans entrer dans les taux de passage.
+
+## Vérifier
+
+```bash
+npm run typecheck
+npm test
+npm run build
+npm run verif-publication   # e-mails réels, clés, numéros, chemins personnels, fichiers et historique
+```
+
+La suite de référence tourne sur Linux avec Node 22 (c'est aussi ce que fait l'intégration continue,
+`.github/workflows/ci.yml`, sur un runner gratuit). Sous Windows, quelques tests hérités dépendent des séparateurs
+POSIX ou de la suppression de fichiers SQLite ouverts : exécutez-les dans une copie Linux jetable.
+
+## Origine et licence
+
+Licence [MIT](LICENSE) : copyright de FounderOS conservé, copyright de crm-agence ajouté. [NOTICE](NOTICE)
+détaille ce qui vient de FounderOS et ce qui est ajouté ici. **Aucun code de Twenty** (licence AGPL) n'est
+incorporé.
