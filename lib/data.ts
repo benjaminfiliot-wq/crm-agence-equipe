@@ -10,7 +10,7 @@ import { ensureDemoStore } from '@/lib/demo/store';
  * through this seeded SQLite database, so swapping in live sources later is a
  * repo-level change, not a UI rewrite.
  */
-let instance: GladosDb | null = null;
+const instances = new Map<string, GladosDb>();
 
 /**
  * Where the database lives. GLADOS_DB wins; otherwise `glados.db` in the data
@@ -29,16 +29,22 @@ export function resolveDbPath(env: Record<string, string | undefined> = process.
 }
 
 export function getDb(): GladosDb {
-  if (instance) return instance;
-  // Demo mode opens on the demo company: built on first use, rebuilt weekly.
-  if (!process.env.GLADOS_DB && !process.env.FOUNDER_OS_DB) ensureDemoStore();
-  const dbPath = resolveDbPath();
+  let dbPath = resolveDbPath();
+  const cached = instances.get(dbPath);
+  if (cached) return cached;
+  // Select the path on every call: switching modes cannot reuse the other DB.
+  // Seed only before opening a handle; rebuilding an open file is unsafe.
+  if (!process.env.GLADOS_DB && !process.env.FOUNDER_OS_DB) {
+    ensureDemoStore();
+    dbPath = resolveDbPath();
+  }
   if (dbPath !== ':memory:') fs.mkdirSync(path.dirname(dbPath), { recursive: true });
-  instance = openDb(dbPath);
+  const instance = openDb(dbPath);
   // Seed the structural rows (departments) on first touch. Everything else
   // starts empty: a fresh install is a blank OS the operator fills in.
   if (instance.departments.all().length === 0) {
     seedDatabase(instance);
   }
+  instances.set(dbPath, instance);
   return instance;
 }

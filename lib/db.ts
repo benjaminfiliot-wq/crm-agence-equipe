@@ -10,6 +10,7 @@ import { usageReadingsRepo } from '@/lib/db-ext/usage';
 import { commsDigestsRepo } from '@/lib/db-ext/comms-digest';
 import { callRecordingsRepo } from '@/lib/db-ext/recordings';
 import { cronRunsRepo, deliverableDecisionsRepo } from '@/lib/db-ext/agent-ops';
+import { agenceRepo, migrateAgence } from '@/lib/db-ext/agence';
 import {
   AgentCronSchema,
   AgentMessageSchema,
@@ -1456,6 +1457,7 @@ export function openDb(path: string) {
   migrateAgentTasksTable(db);
   migrateWorkflowsTable(db);
   migrateFounderOs(db); // FounderOS UI merge tables (additive)
+  migrateAgence(db); // CRM de l'agence (additif, lib/db-ext/agence.ts)
   retireTables(db, path);
 
   const departments = {
@@ -2309,6 +2311,8 @@ export function openDb(path: string) {
     callRecordings: callRecordingsRepo(db),
     deliverableDecisions: deliverableDecisionsRepo(db),
     cronRuns: cronRunsRepo(db),
+    /** CRM de l'agence : entreprises, contacts, opportunités, appels, RDV, projets, finances (lib/db-ext/agence.ts). */
+    agence: agenceRepo(db),
     /** The live journal mode, read from SQLite (S10 FR-17), e.g. "wal". */
     journalMode: (): string => String(db.pragma('journal_mode', { simple: true }) ?? ''),
     close: () => db.close(),
