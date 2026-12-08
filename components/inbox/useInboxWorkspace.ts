@@ -93,10 +93,10 @@ export function useInboxWorkspace({
     const saved = apply((s) => setDoneIn(s, key, !wasDone));
     toast({
       text: wasDone
-        ? saved ? 'Back in the inbox. Saved on this browser.' : 'Back in the inbox for this session.'
-        : saved ? 'Marked done. Saved on this browser.' : 'Marked done for this session.',
+        ? saved ? 'De retour dans la boîte de réception. Enregistré sur ce navigateur.' : 'De retour dans la boîte de réception pour cette session.'
+        : saved ? 'Marqué comme terminé. Enregistré sur ce navigateur.' : 'Marqué comme terminé pour cette session.',
       tone: 'ok',
-      action: { label: 'Undo', onClick: () => apply((s) => setDoneIn(s, key, wasDone)) },
+      action: { label: 'Annuler', onClick: () => apply((s) => setDoneIn(s, key, wasDone)) },
       ms: 5000,
     });
   }, [selected, apply, toast]);
@@ -106,10 +106,10 @@ export function useInboxWorkspace({
     const saved = apply((s) => snoozeIn(s, key, Date.now()));
     setSelected(null);
     toast({
-      text: saved ? 'Snoozed for 24 hours. Saved on this browser.' : 'Hidden until you reload.',
+      text: saved ? 'Reporté de 24 heures. Enregistré sur ce navigateur.' : 'Masqué jusqu’au rechargement.',
       tone: 'ok',
       action: {
-        label: 'Undo',
+        label: 'Annuler',
         onClick: () => {
           apply((s) => unsnooze(s, key));
           setSelected(key);

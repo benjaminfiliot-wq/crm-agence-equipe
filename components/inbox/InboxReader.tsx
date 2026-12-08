@@ -44,10 +44,10 @@ export function useHistory(jid: string | undefined): { messages: ThreadMessage[]
 }
 
 const QUICK: { label: string; text: string }[] = [
-  { label: '/draft reply', text: 'Thanks for this. ' },
-  { label: '/confirm time', text: 'Confirmed on my end. ' },
-  { label: '/ask for details', text: 'Can you send over the details so I can review? ' },
-  { label: '/next steps', text: 'Next step on our side: ' },
+  { label: '/brouillon', text: 'Merci pour votre message. ' },
+  { label: '/confirmer l’horaire', text: 'C’est confirmé de mon côté. ' },
+  { label: '/demander des détails', text: 'Pouvez-vous m’envoyer les détails afin que je puisse les examiner ? ' },
+  { label: '/prochaines étapes', text: 'Prochaine étape de notre côté : ' },
 ];
 
 /** Right column: the whole exchange and the reply bar. The derived-triage
@@ -84,9 +84,9 @@ export const InboxReader = forwardRef<
     return (
       <section className="ib-col ib-reader ib-reader-empty">
         <div>
-          <p className="ib-empty-title">Pick a thread</p>
+          <p className="ib-empty-title">Choisissez une conversation</p>
           <p className="ib-empty-sub">
-            <kbd>j</kbd> <kbd>k</kbd> move · <kbd>r</kbd> reply · <kbd>e</kbd> done · <kbd>/</kbd> search
+            <kbd>j</kbd> <kbd>k</kbd> naviguer · <kbd>r</kbd> répondre · <kbd>e</kbd> terminé · <kbd>/</kbd> rechercher
           </p>
         </div>
       </section>
@@ -109,12 +109,12 @@ export const InboxReader = forwardRef<
         body: JSON.stringify({ source: 'slack', channel: t.context.replace(/^#/, ''), text }),
       }).catch(() => null);
       const body = res ? await res.json().catch(() => ({})) : {};
-      setStatus(body.detail ?? (res?.ok ? 'sent' : 'failed'));
+      setStatus(body.detail ?? (res?.ok ? 'envoyé' : 'échec de l’envoi'));
       if (res?.ok) setDraft('');
       return;
     }
     if (t.source === 'email') {
-      if (!t.replyTo) return setStatus('no reply address on this message');
+      if (!t.replyTo) return setStatus('aucune adresse de réponse sur ce message');
       const res = await fetch('/api/comms/reply', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -127,7 +127,7 @@ export const InboxReader = forwardRef<
         return;
       }
       window.location.href = `mailto:${t.replyTo}?subject=${encodeURIComponent(`Re: ${t.preview}`)}&body=${encodeURIComponent(text)}`;
-      setStatus(body.error ? 'SMTP unavailable, opened a draft in Mail' : 'opened a draft in Mail');
+      setStatus(body.error ? 'SMTP indisponible, brouillon ouvert dans Mail' : 'brouillon ouvert dans Mail');
       return;
     }
     if (t.source === 'whatsapp') {
@@ -142,7 +142,7 @@ export const InboxReader = forwardRef<
         setDraft('');
         return;
       }
-      setStatus(body.error ? String(body.error) : 'could not send');
+      setStatus(body.error ? String(body.error) : 'envoi impossible');
       return;
     }
   }
@@ -156,13 +156,13 @@ export const InboxReader = forwardRef<
       ? null
       : !whatsappSendReady
         ? {
-            title: 'Sending is not set up yet',
-            body: 'This console reads WhatsApp from the desktop app on this Mac, which cannot send. Connect a WhatsApp Business number to reply from here.',
+            title: 'L’envoi n’est pas encore configuré',
+            body: 'Cette console lit WhatsApp depuis l’application de bureau de ce Mac, qui ne peut pas envoyer. Connectez un numéro WhatsApp Business pour répondre d’ici.',
           }
         : !whatsappNumber(t.jid)
           ? {
-              title: 'This chat cannot be replied to from here',
-              body: 'The Business API can only message a phone number. This is a group or a linked id, so it has none.',
+              title: 'Impossible de répondre à cette discussion d’ici',
+              body: 'L’API Business ne peut écrire qu’à un numéro de téléphone. Il s’agit d’un groupe ou d’un identifiant lié, qui n’en a pas.',
             }
           : null;
   const canReply = t.source !== 'calendar' && !waBlock;
@@ -195,16 +195,16 @@ export const InboxReader = forwardRef<
         </div>
         <div className="ib-reader-actions">
           {canReply && (
-            <button className="ib-btn" onClick={onSnooze} title="Hide for 24 hours (saved on this browser)">
-              <Clock strokeWidth={1.8} /> Snooze
+            <button className="ib-btn" onClick={onSnooze} title="Masquer pendant 24 heures (enregistré sur ce navigateur)">
+              <Clock strokeWidth={1.8} /> Reporter
             </button>
           )}
-          <button className={`ib-btn ${done ? 'is-on' : ''}`} onClick={onDone} title="Mark done (e)">
-            <Archive strokeWidth={1.8} /> {done ? 'Done' : 'Mark done'}
+          <button className={`ib-btn ${done ? 'is-on' : ''}`} onClick={onDone} title="Marquer comme terminé (e)">
+            <Archive strokeWidth={1.8} /> {done ? 'Terminé' : 'Marquer comme terminé'}
           </button>
           {t.event?.joinUrl && (
             <a className="ib-btn ib-btn-dark" href={t.event.joinUrl} target="_blank" rel="noreferrer">
-              <Video strokeWidth={1.8} /> Join
+              <Video strokeWidth={1.8} /> Rejoindre
             </a>
           )}
         </div>
@@ -214,17 +214,17 @@ export const InboxReader = forwardRef<
         {t.source === 'calendar' && t.event ? (
           <div className="ib-event">
             <div className="ib-event-row">
-              <Mono className="ib-label">When</Mono>
+              <Mono className="ib-label">Quand</Mono>
               <span>
-                {new Date(t.ts).toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' })}
+                {new Date(t.ts).toLocaleDateString('fr-FR', { weekday: 'long', month: 'short', day: 'numeric' })}
                 {' · '}
                 <Mono>
-                  {t.event.allDay ? 'All day' : `${clock(t.ts)}${t.event.end ? ` – ${clock(t.event.end)}` : ''}`}
+                  {t.event.allDay ? 'Toute la journée' : `${clock(t.ts)}${t.event.end ? ` – ${clock(t.event.end)}` : ''}`}
                 </Mono>
               </span>
             </div>
             <div className="ib-event-row">
-              <Mono className="ib-label">Calendar</Mono>
+              <Mono className="ib-label">Agenda</Mono>
               <span>
                 <span className="ib-cal-swatch" style={{ background: t.event.color }} />
                 {t.context}
@@ -232,7 +232,7 @@ export const InboxReader = forwardRef<
             </div>
             {t.event.location && (
               <div className="ib-event-row">
-                <Mono className="ib-label">Where</Mono>
+                <Mono className="ib-label">Lieu</Mono>
                 <span>
                   <MapPin strokeWidth={1.8} className="ib-inline-ic" />
                   {t.event.location}
@@ -241,7 +241,7 @@ export const InboxReader = forwardRef<
             )}
             {t.event.joinUrl && (
               <div className="ib-event-row">
-                <Mono className="ib-label">Link</Mono>
+                <Mono className="ib-label">Lien</Mono>
                 <a href={t.event.joinUrl} target="_blank" rel="noreferrer" className="ib-link">
                   {t.event.joinUrl} <ExternalLink strokeWidth={1.8} className="ib-inline-ic" />
                 </a>
@@ -250,13 +250,13 @@ export const InboxReader = forwardRef<
           </div>
         ) : (
           <div className="ib-thread">
-            {historyLoading && <p className="ib-thread-note">Loading this conversation…</p>}
+            {historyLoading && <p className="ib-thread-note">Chargement de la conversation…</p>}
             {shown.map((m, i) => (
               <div key={i} className={`ib-msg ${m.from === 'me' ? 'is-me' : ''}`}>
                 {m.from === 'them' && <Avatar name={t.sender} source={t.source} size={28} src={t.avatarUrl} />}
                 <div className="ib-msg-body">
                   <Mono className="ib-msg-meta">
-                    {m.from === 'me' ? 'You' : m.author || t.sender} · {clock(m.ts)} · {relativeTime(m.ts, now)}
+                    {m.from === 'me' ? 'Vous' : m.author || t.sender} · {clock(m.ts)} · {relativeTime(m.ts, now)}
                   </Mono>
                   {m.media && <MediaBlock media={m.media} />}
                   {m.text && <div className="ib-bubble">{m.text}</div>}
@@ -273,7 +273,7 @@ export const InboxReader = forwardRef<
             <p className="ib-setup-title">{waBlock.title}</p>
             <p className="ib-setup-body">{waBlock.body}</p>
           </div>
-          <SetupLink href={setupHrefFor('whatsapp')} label="Set up WhatsApp" />
+          <SetupLink href={setupHrefFor('whatsapp')} label="Configurer WhatsApp" />
         </footer>
       )}
 
@@ -298,7 +298,7 @@ export const InboxReader = forwardRef<
               ref={inputRef}
               rows={1}
               value={draft}
-              placeholder={`Reply to ${t.sender} on ${sourceLabel(t.source)}`}
+              placeholder={`Répondre à ${t.sender} sur ${sourceLabel(t.source)}`}
               onChange={(e) => setDraft(e.target.value)}
               onKeyDown={(e) => {
                 if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
@@ -307,12 +307,12 @@ export const InboxReader = forwardRef<
                 }
               }}
             />
-            <button className="ib-send" onClick={() => void send()} title="Send (⌘↵)" aria-label="Send">
+            <button className="ib-send" onClick={() => void send()} title="Envoyer (⌘↵)" aria-label="Envoyer">
               <ArrowRight strokeWidth={2} />
             </button>
           </div>
           <div className="ib-reply-foot">
-            <Mono>⌘↵ to send</Mono>
+            <Mono>⌘↵ pour envoyer</Mono>
             {status && <Mono className="ib-status">{status}</Mono>}
           </div>
         </footer>

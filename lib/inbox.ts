@@ -12,36 +12,36 @@ import type { CalEvent } from '@/lib/connectors/gcal';
 export type InboxSource = CommsSource | 'calendar';
 
 export const SOURCES: { id: InboxSource; label: string }[] = [
-  { id: 'email', label: 'Email' },
+  { id: 'email', label: 'E-mail' },
   { id: 'slack', label: 'Slack' },
   { id: 'whatsapp', label: 'WhatsApp' },
-  { id: 'calendar', label: 'Meetings' },
+  { id: 'calendar', label: 'Réunions' },
 ];
 
 export type Triage = 'reply' | 'waiting' | 'fyi' | 'done';
 
 export const TRIAGE: { id: Triage; label: string; hint: string }[] = [
-  { id: 'reply', label: 'Needs reply', hint: 'They asked something, or a priority contact is waiting on you' },
-  { id: 'waiting', label: 'Waiting on them', hint: 'The ball is in their court' },
-  { id: 'fyi', label: 'FYI', hint: 'Read it, nothing to send back' },
-  { id: 'done', label: 'Done', hint: 'Older than three days with nothing unread' },
+  { id: 'reply', label: 'À répondre', hint: 'Une question vous est posée, ou un contact prioritaire attend votre réponse' },
+  { id: 'waiting', label: 'En attente de leur retour', hint: 'La balle est dans leur camp' },
+  { id: 'fyi', label: 'Pour info', hint: 'À lire, rien à répondre' },
+  { id: 'done', label: 'Terminé', hint: 'Plus de trois jours, rien de non lu' },
 ];
 
 export type Sort = 'newest' | 'oldest' | 'urgency';
 
 export const SORTS: { id: Sort; label: string }[] = [
-  { id: 'newest', label: 'Newest first' },
-  { id: 'oldest', label: 'Oldest first' },
-  { id: 'urgency', label: 'Most urgent' },
+  { id: 'newest', label: 'Plus récents d’abord' },
+  { id: 'oldest', label: 'Plus anciens d’abord' },
+  { id: 'urgency', label: 'Plus urgents' },
 ];
 
 export type Range = 'today' | 'yesterday' | 'week' | 'all';
 
 export const RANGES: { id: Range; label: string }[] = [
-  { id: 'today', label: 'Today' },
-  { id: 'yesterday', label: 'Yesterday' },
-  { id: 'week', label: 'Last 7 days' },
-  { id: 'all', label: 'All' },
+  { id: 'today', label: 'Aujourd’hui' },
+  { id: 'yesterday', label: 'Hier' },
+  { id: 'week', label: '7 derniers jours' },
+  { id: 'all', label: 'Tous' },
 ];
 
 export type MediaKind = 'image' | 'video' | 'gif' | 'voice' | 'document';
@@ -92,8 +92,9 @@ export interface InboxThread {
 
 const DAY = 86_400_000;
 
-const QUESTION_RE = /\?\s*$|\bcan you\b|\bcould you\b|\bwhen can\b|\bwhere do\b|\bwhat is\b|\bstill good\b/i;
-const WAITING_RE = /\b(sending|will send|sharing|forwarding|attached|circling back|is set|are in the (doc|drive))\b/i;
+// English and French: the feed is whatever language the sender wrote in.
+const QUESTION_RE = /\?\s*$|\bcan you\b|\bcould you\b|\bwhen can\b|\bwhere do\b|\bwhat is\b|\bstill good\b|\bpouvez-vous\b|\bpeux-tu\b|\bquand peut\b|\bo[ùu] dois\b|\bquel(le)? est\b|\btoujours (ok|bon)\b/i;
+const WAITING_RE = /\b(sending|will send|sharing|forwarding|attached|circling back|is set|are in the (doc|drive))\b|\bje (vous )?envoie\b|\bje partage\b|\bje transf[èe]re\b|\bpi[èe]ce jointe|\bje reviens vers\b|\best fix[ée]|\bsont dans le (doc|drive)\b/i;
 
 /** Split a feed title into who and where. Email is "Name — Org", Slack is
     "#channel — Name", WhatsApp is "Name (brand)" or just "Name". */
@@ -116,13 +117,13 @@ export function triageOf(item: CommsItem, now: Date = new Date()): { triage: Tri
   const reasons: string[] = [];
   const ageMs = now.getTime() - Date.parse(item.ts);
   const unread = item.unread ?? 0;
-  if (item.priority === 1) reasons.push('Priority 1 contact');
-  else if (item.priority === 2) reasons.push('Priority 2 contact');
-  if (QUESTION_RE.test(item.preview)) reasons.push('They asked a question');
-  if (unread) reasons.push(unread === 1 ? '1 unread message' : `${unread} unread messages`);
+  if (item.priority === 1) reasons.push('Contact prioritaire (niveau 1)');
+  else if (item.priority === 2) reasons.push('Contact prioritaire (niveau 2)');
+  if (QUESTION_RE.test(item.preview)) reasons.push('Une question a été posée');
+  if (unread) reasons.push(unread === 1 ? '1 message non lu' : `${unread} messages non lus`);
 
   if (ageMs > 3 * DAY && unread === 0 && item.priority !== 1) {
-    reasons.push('Older than three days, nothing unread');
+    reasons.push('Plus de trois jours, rien de non lu');
     return { triage: 'done', reasons };
   }
   // Unread stands on its own. Priority comes from contact tags, and a fresh
@@ -132,10 +133,10 @@ export function triageOf(item: CommsItem, now: Date = new Date()): { triage: Tri
     return { triage: 'reply', reasons };
   }
   if (WAITING_RE.test(item.preview)) {
-    reasons.push('They said what happens next');
+    reasons.push('La suite est annoncée');
     return { triage: 'waiting', reasons };
   }
-  reasons.push('Nothing to send back');
+  reasons.push('Rien à répondre');
   return { triage: 'fyi', reasons };
 }
 
@@ -211,11 +212,11 @@ export function buildThreads(feed: CommsItem[], events: CalEvent[] = [], now: Da
       source: 'calendar',
       sender: ev.title,
       context: ev.account,
-      preview: ev.location ? ev.location : ev.joinUrl ? 'Video call' : ev.allDay ? 'All day' : 'Meeting',
+      preview: ev.location ? ev.location : ev.joinUrl ? 'Appel vidéo' : ev.allDay ? 'Toute la journée' : 'Réunion',
       ts: ev.start,
       unread: 0,
       triage: upcoming ? 'fyi' : 'done',
-      reasons: [upcoming ? 'Upcoming on your calendar' : 'Already happened'],
+      reasons: [upcoming ? 'À venir dans votre agenda' : 'Déjà passé'],
       event: { end: ev.end, location: ev.location, joinUrl: ev.joinUrl, allDay: ev.allDay, color: ev.color },
     });
   }
@@ -252,12 +253,12 @@ export function dateBucket(ts: string, now: Date = new Date()): 'next' | 'later'
 }
 
 export const BUCKET_LABEL: Record<ReturnType<typeof dateBucket>, string> = {
-  next: 'Up next',
-  later: 'Later this week',
-  today: 'Today',
-  yesterday: 'Yesterday',
-  week: 'This week',
-  older: 'Older',
+  next: 'À suivre',
+  later: 'Plus tard cette semaine',
+  today: 'Aujourd’hui',
+  yesterday: 'Hier',
+  week: 'Cette semaine',
+  older: 'Plus ancien',
 };
 
 export interface InboxFilter {
@@ -326,17 +327,17 @@ export function initials(name: string): string {
 
 export function relativeTime(iso: string, now: Date = new Date()): string {
   const minutes = Math.round((now.getTime() - Date.parse(iso)) / 60_000);
-  if (minutes < -60) return `in ${Math.round(-minutes / 60)}h`;
-  if (minutes < 0) return `in ${-minutes}m`;
-  if (minutes < 1) return 'now';
-  if (minutes < 60) return `${minutes}m`;
+  if (minutes < -60) return `dans ${Math.round(-minutes / 60)} h`;
+  if (minutes < 0) return `dans ${-minutes} min`;
+  if (minutes < 1) return 'à l’instant';
+  if (minutes < 60) return `${minutes} min`;
   const hours = Math.round(minutes / 60);
-  if (hours < 48) return `${hours}h`;
-  return `${Math.round(hours / 24)}d`;
+  if (hours < 48) return `${hours} h`;
+  return `${Math.round(hours / 24)} j`;
 }
 
 export function clock(iso: string): string {
-  return new Date(iso).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+  return new Date(iso).toLocaleTimeString('fr-FR', { hour: 'numeric', minute: '2-digit' });
 }
 
 /** A thread's messages: the scripted history when one exists, otherwise the

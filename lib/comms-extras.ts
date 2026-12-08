@@ -22,10 +22,10 @@ export type DigestState = 'ready' | 'pending' | 'off';
 
 export type DigestLaneId = 'email' | 'slack' | 'whatsapp' | 'calendar';
 export const DIGEST_LANES: { id: DigestLaneId; label: string }[] = [
-  { id: 'email', label: 'Email' },
+  { id: 'email', label: 'E-mail' },
   { id: 'slack', label: 'Slack' },
   { id: 'whatsapp', label: 'WhatsApp' },
-  { id: 'calendar', label: 'Calendar' },
+  { id: 'calendar', label: 'Agenda' },
 ];
 
 export type DigestEvent = { id: string; title: string; start: string; end: string | null; allDay: boolean };
@@ -50,9 +50,9 @@ export function digestState(opts: { cronEnabled: boolean; latestDate: string | n
 }
 
 export const DIGEST_COPY = {
-  off: 'Morning digest is off on this instance.',
-  offHint: 'The digest is written at 07:00 by the cron runner, which only runs where GLADOS_CRON=1 is set (the always-on host).',
-  pending: "Today's digest arrives at 7:00.",
+  off: 'Le résumé du matin est désactivé sur cette instance.',
+  offHint: 'Le résumé est rédigé à 07:00 par le planificateur (cron), qui ne tourne que là où GLADOS_CRON=1 est défini (l’hôte toujours allumé).',
+  pending: 'Le résumé du jour arrive à 7:00.',
 } as const;
 
 export type DigestLane = { id: DigestLaneId; label: string; entries: DigestEntry[]; events: DigestEvent[]; needsReply: number };
@@ -79,10 +79,10 @@ export type RecordingsData = {
   sample: boolean;
 };
 
-export const RECORDINGS_EMPTY = 'No recordings yet.';
+export const RECORDINGS_EMPTY = 'Aucun enregistrement pour l’instant.';
 
 export function formatDuration(seconds: number | null): string {
-  if (seconds === null || !Number.isFinite(seconds)) return 'unknown length';
+  if (seconds === null || !Number.isFinite(seconds)) return 'durée inconnue';
   const m = Math.round(seconds / 60);
   if (m < 60) return `${m} min`;
   return `${Math.floor(m / 60)} h ${m % 60} min`;
@@ -159,7 +159,7 @@ export function weekDays(events: DigestEvent[], now: Date): { days: WeekDay[]; l
     return {
       key: ymd(b),
       date: ymd(b),
-      label: `${b.toLocaleDateString('en-US', { weekday: 'short' })} ${b.getDate()}`,
+      label: `${b.toLocaleDateString('fr-FR', { weekday: 'short' })} ${b.getDate()}`,
       isToday: i === 0,
       allDay: allDay[i],
       timed: mine.map((t, k) => ({

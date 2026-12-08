@@ -59,16 +59,16 @@ describe('inbox: triage is derived from the message and explained', () => {
   test('a question or a priority-1 contact needs a reply', () => {
     const q = triageOf(item({ source: 'email', title: 'A — B', preview: 'When can the team start onboarding?' }), NOW);
     expect(q.triage).toBe('reply');
-    expect(q.reasons).toContain('They asked a question');
+    expect(q.reasons).toContain('Une question a été posée');
     const p1 = triageOf(item({ source: 'whatsapp', title: 'A', preview: 'Footage is in the drive.', priority: 1, unread: 1 }), NOW);
     expect(p1.triage).toBe('reply');
-    expect(p1.reasons).toEqual(['Priority 1 contact', '1 unread message']);
+    expect(p1.reasons).toEqual(['Contact prioritaire (niveau 1)', '1 message non lu']);
   });
 
   test('"sending / attached / circling back" without a question is waiting on them', () => {
     const w = triageOf(item({ source: 'email', title: 'A — B', preview: 'Sending the countersigned copy today.' }), NOW);
     expect(w.triage).toBe('waiting');
-    expect(w.reasons).toContain('They said what happens next');
+    expect(w.reasons).toContain('La suite est annoncée');
   });
 
   test('older than three days with nothing unread is done, unless it is a priority-1 contact', () => {
@@ -79,7 +79,7 @@ describe('inbox: triage is derived from the message and explained', () => {
   test('everything else is FYI with a plain reason', () => {
     const f = triageOf(item({ source: 'slack', title: '#alerts — Yeat', preview: 'Cleared 12GB of build cache.' }), NOW);
     expect(f.triage).toBe('fyi');
-    expect(f.reasons).toEqual(['Nothing to send back']);
+    expect(f.reasons).toEqual(['Rien à répondre']);
   });
 });
 
@@ -101,7 +101,7 @@ describe('inbox: one list for every channel', () => {
     const m = threads.find((t) => t.key === 'calendar-e1')!;
     expect(m.source).toBe('calendar');
     expect(m.sender).toBe('Security review');
-    expect(m.preview).toBe('Video call');
+    expect(m.preview).toBe('Appel vidéo');
     expect(m.event?.joinUrl).toBe('https://meet.example/x');
     expect(threads.find((t) => t.key === 'calendar-e3')!.triage).toBe('done');
   });
@@ -126,7 +126,7 @@ describe('inbox: one list for every channel', () => {
     expect(dateBucket(ago(1500), NOW)).toBe('yesterday');
     expect(dateBucket(ago(4 * 1440), NOW)).toBe('week');
     expect(dateBucket(ago(20 * 1440), NOW)).toBe('older');
-    expect(BUCKET_LABEL.next).toBe('Up next');
+    expect(BUCKET_LABEL.next).toBe('À suivre');
   });
 
   test('filters narrow by source, queue, range and free text', () => {
@@ -150,11 +150,11 @@ describe('inbox: one list for every channel', () => {
   });
 
   test('relative time reads both ways', () => {
-    expect(relativeTime(ago(0), NOW)).toBe('now');
-    expect(relativeTime(ago(14), NOW)).toBe('14m');
-    expect(relativeTime(ago(180), NOW)).toBe('3h');
-    expect(relativeTime(ago(3 * 1440), NOW)).toBe('3d');
-    expect(relativeTime(ahead(20), NOW)).toBe('in 20m');
-    expect(relativeTime(ahead(180), NOW)).toBe('in 3h');
+    expect(relativeTime(ago(0), NOW)).toBe('à l’instant');
+    expect(relativeTime(ago(14), NOW)).toBe('14 min');
+    expect(relativeTime(ago(180), NOW)).toBe('3 h');
+    expect(relativeTime(ago(3 * 1440), NOW)).toBe('3 j');
+    expect(relativeTime(ahead(20), NOW)).toBe('dans 20 min');
+    expect(relativeTime(ahead(180), NOW)).toBe('dans 3 h');
   });
 });

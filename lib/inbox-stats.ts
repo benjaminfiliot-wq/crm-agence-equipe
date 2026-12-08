@@ -46,10 +46,10 @@ export function unreadBars(threads: InboxThread[], max = 22): Bar[] {
     .filter((t) => t.unread > 0)
     .sort((a, b) => b.unread - a.unread)
     .slice(0, max)
-    .map((t) => ({ value: t.unread, label: `${t.sender}: ${t.unread} unread` }));
+    .map((t) => ({ value: t.unread, label: `${t.sender} : ${t.unread} ${t.unread === 1 ? 'non lu' : 'non lus'}` }));
 }
 
-const WEEKDAY = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const WEEKDAY = ['dim', 'lun', 'mar', 'mer', 'jeu', 'ven', 'sam'];
 
 /** Messages per day over the trailing 7 days, oldest first. */
 export function perDay(threads: InboxThread[], now: Date = new Date(), days = 7): Bar[] {
@@ -63,7 +63,7 @@ export function perDay(threads: InboxThread[], now: Date = new Date(), days = 7)
   }
   return counts.map((value, i) => {
     const d = new Date(start - (days - 1 - i) * DAY);
-    return { value, label: `${WEEKDAY[d.getDay()]}: ${value} message${value === 1 ? '' : 's'}` };
+    return { value, label: `${WEEKDAY[d.getDay()]} : ${value} message${value > 1 ? 's' : ''}` };
   });
 }
 
@@ -72,15 +72,15 @@ export function replyByChannel(threads: InboxThread[]): Bar[] {
   const reply = threads.filter((t) => t.triage === 'reply');
   return SOURCES.map((s) => {
     const value = reply.filter((t) => t.source === s.id).length;
-    return { value, label: `${s.label}: ${value} waiting` };
+    return { value, label: `${s.label} : ${value} en attente` };
   });
 }
 
 function pct(now: number, before: number): { text: string; dir: 'up' | 'down' | 'flat' } {
-  if (before <= 0) return { text: now > 0 ? 'new' : 'flat', dir: now > 0 ? 'up' : 'flat' };
+  if (before <= 0) return { text: now > 0 ? 'nouveau' : 'stable', dir: now > 0 ? 'up' : 'flat' };
   const change = Math.round(((now - before) / before) * 100);
-  if (change === 0) return { text: 'flat', dir: 'flat' };
-  return { text: `${change > 0 ? '+' : ''}${change}%`, dir: change > 0 ? 'up' : 'down' };
+  if (change === 0) return { text: 'stable', dir: 'flat' };
+  return { text: `${change > 0 ? '+' : ''}${change} %`, dir: change > 0 ? 'up' : 'down' };
 }
 
 export function buildStatCards(
@@ -100,42 +100,42 @@ export function buildStatCards(
   return [
     {
       id: 'unread',
-      label: 'Unread',
+      label: 'Non lus',
       value: String(unread),
-      sub: conversations === 1 ? 'in 1 conversation' : `across ${conversations} conversations`,
+      sub: conversations === 1 ? 'dans 1 conversation' : `répartis sur ${conversations} conversations`,
       chart: {
         kind: 'bars',
         bars,
         tone: 'accent',
-        caption: bars.length ? 'one bar per conversation, busiest first' : 'nothing unread',
+        caption: bars.length ? 'une barre par conversation, la plus chargée d’abord' : 'rien de non lu',
       },
     },
     {
       id: 'reply',
-      label: 'Needs reply',
+      label: 'À répondre',
       value: String(reply),
-      sub: reply ? 'questions asked of you, and unread threads' : 'you are caught up',
-      chart: { kind: 'bars', bars: byChannel, tone: 'err', caption: 'by channel' },
+      sub: reply ? 'questions qui vous sont posées, et conversations non lues' : 'vous êtes à jour',
+      chart: { kind: 'bars', bars: byChannel, tone: 'err', caption: 'par canal' },
     },
     {
       id: 'messages',
-      label: 'Messages this week',
+      label: 'Messages cette semaine',
       value: String(weekly ? weekly.thisWeek : days.reduce((a, b) => a + b.value, 0)),
-      delta: weekly ? { ...pct(weekly.thisWeek, weekly.lastWeek), note: 'vs. last week' } : undefined,
-      sub: weekly ? undefined : 'in the threads on this page',
-      chart: { kind: 'bars', bars: days, tone: 'accent', caption: 'one bar per day, last seven' },
+      delta: weekly ? { ...pct(weekly.thisWeek, weekly.lastWeek), note: 'vs semaine précédente' } : undefined,
+      sub: weekly ? undefined : 'dans les conversations de cette page',
+      chart: { kind: 'bars', bars: days, tone: 'accent', caption: 'une barre par jour, sur les sept derniers' },
     },
     {
       id: 'channels',
-      label: 'Channels live',
+      label: 'Canaux actifs',
       value: String(live.length),
-      unit: `of ${SOURCES.length}`,
-      sub: live.length ? live.map((s) => s.label).join(', ') : 'none connected yet',
+      unit: `sur ${SOURCES.length}`,
+      sub: live.length ? live.map((s) => s.label).join(', ') : 'aucun connecté pour l’instant',
       chart: {
         kind: 'cells',
-        cells: SOURCES.map((s) => ({ on: connected[s.id], label: `${s.label}: ${connected[s.id] ? 'connected' : 'not configured'}` })),
+        cells: SOURCES.map((s) => ({ on: connected[s.id], label: `${s.label} : ${connected[s.id] ? 'connecté' : 'non configuré'}` })),
         tone: live.length === SOURCES.length ? 'accent' : 'warn',
-        caption: 'one block per channel',
+        caption: 'un bloc par canal',
       },
     },
   ];

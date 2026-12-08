@@ -44,8 +44,8 @@ describe('F3 morning digest', () => {
     expect(digestState({ cronEnabled: true, latestDate: null, today: '2026-10-12' })).toBe('pending');
     expect(digestState({ cronEnabled: true, latestDate: '2026-10-11', today: '2026-10-12' })).toBe('pending');
     expect(digestState({ cronEnabled: false, latestDate: '2026-10-12', today: '2026-10-12' })).toBe('ready');
-    expect(DIGEST_COPY.off).toBe('Morning digest is off on this instance.');
-    expect(DIGEST_COPY.pending).toBe("Today's digest arrives at 7:00.");
+    expect(DIGEST_COPY.off).toBe('Le résumé du matin est désactivé sur cette instance.');
+    expect(DIGEST_COPY.pending).toBe('Le résumé du jour arrive à 7:00.');
     expect(DIGEST_COPY.offHint).toContain('GLADOS_CRON');
   });
 
@@ -100,8 +100,8 @@ describe('F4 recordings', () => {
   test('not configured per source, empty copy, rows from call_recordings, no network on render', async () => {
     const { buildCommsExtras } = await import('@/lib/comms-extras-server');
     const { RECORDINGS_EMPTY, formatDuration } = await import('@/lib/comms-extras');
-    expect(RECORDINGS_EMPTY).toBe('No recordings yet.');
-    expect(formatDuration(null)).toBe('unknown length');
+    expect(RECORDINGS_EMPTY).toBe('Aucun enregistrement pour l’instant.');
+    expect(formatDuration(null)).toBe('durée inconnue');
     expect(formatDuration(840)).toBe('14 min');
     expect(formatDuration(3_900)).toBe('1 h 5 min');
     const fetchSpy = vi.spyOn(globalThis, 'fetch');
@@ -122,7 +122,7 @@ describe('F4 recordings', () => {
     const c = read('components/comms-fo/CommsFoClassic.tsx');
     expect(c).toContain('<SetupLink href={s.setupHref} />');
     expect(read('components/inbox/InboxG.tsx')).toContain("{ value: 'recordings', label: 'Recordings' }");
-    expect(read('components/inbox/InboxWorkspace.tsx')).toContain("{ id: 'recordings', label: 'Recordings' }");
+    expect(read('components/inbox/InboxWorkspace.tsx')).toContain("{ id: 'recordings', label: 'Enregistrements' }");
   });
 });
 

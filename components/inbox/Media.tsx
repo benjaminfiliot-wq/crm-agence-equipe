@@ -88,7 +88,7 @@ export function VoiceNote({ media }: { media: ThreadMedia }) {
 
   return (
     <div className="ib-voice">
-      <button className="ib-voice-btn" onClick={toggle} aria-label={playing ? 'Pause' : 'Play'}>
+      <button className="ib-voice-btn" onClick={toggle} aria-label={playing ? 'Pause' : 'Lecture'}>
         {playing ? <Pause strokeWidth={2} /> : <Play strokeWidth={2} />}
       </button>
       <div className="ib-wave" onClick={seek} role="presentation">
@@ -140,7 +140,7 @@ export function MediaBlock({ media }: { media: ThreadMedia }) {
       </span>
       <span className="ib-media-doc-main">
         <span className="ib-media-doc-name">{media.name}</span>
-        {media.bytes ? <span className="ib-media-doc-size">{Math.round(media.bytes / 1024)} KB</span> : null}
+        {media.bytes ? <span className="ib-media-doc-size">{Math.round(media.bytes / 1024)} Ko</span> : null}
       </span>
       <Download strokeWidth={1.8} />
     </a>

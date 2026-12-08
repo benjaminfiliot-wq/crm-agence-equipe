@@ -35,7 +35,7 @@ export function SourceBadge({
       className="ib-badge"
       data-source={source}
       data-state={state}
-      title={`${sourceLabel(source)}${unread ? ' · unread' : ''}`}
+      title={`${sourceLabel(source)}${unread ? ' · non lu' : ''}`}
     >
       <Mark className="ib-badge-mark" />
     </span>

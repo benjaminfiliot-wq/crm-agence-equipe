@@ -17,11 +17,11 @@ import { DIGEST_READ_EVENT } from '@/components/comms-fo/hooks';
 
 /** The view strip (F3 to F5): the thread columns, then the FounderOS lanes. */
 const VIEWS = [
-  { id: 'threads', label: 'Threads' },
-  { id: 'digest', label: 'Digest' },
-  { id: 'recordings', label: 'Recordings' },
+  { id: 'threads', label: 'Conversations' },
+  { id: 'digest', label: 'Résumé' },
+  { id: 'recordings', label: 'Enregistrements' },
   { id: 'clients', label: 'Clients' },
-  { id: 'week', label: 'Week' },
+  { id: 'week', label: 'Semaine' },
 ] as const;
 type View = (typeof VIEWS)[number]['id'];
 
@@ -82,7 +82,7 @@ export function InboxWorkspace({
         <nav className="ib-crumb">
           <Mono>{BRAND.name.toLowerCase()}</Mono>
           <span className="ib-crumb-sep">/</span>
-          <span className="ib-crumb-here">inbox</span>
+          <span className="ib-crumb-here">boîte de réception</span>
           {current && (
             <>
               <span className="ib-crumb-sep">/</span>
@@ -92,7 +92,7 @@ export function InboxWorkspace({
         </nav>
         <div className="ib-seg" role="tablist" aria-label="Source">
           <button role="tab" aria-selected={source === 'all'} className={`ib-seg-btn ${source === 'all' ? 'is-on' : ''}`} onClick={() => setSource('all')}>
-            All <Mono className="ib-seg-n">{effective.length}</Mono>
+            Tous <Mono className="ib-seg-n">{effective.length}</Mono>
           </button>
           {SOURCES.map((s) => {
             const Icon = SOURCE_ICON[s.id];
@@ -109,7 +109,7 @@ export function InboxWorkspace({
         </div>
         <label className="ib-search">
           <Search strokeWidth={1.8} />
-          <input ref={searchRef} value={query} placeholder="Search people, subjects, channels" onChange={(e) => setQuery(e.target.value)} />
+          <input ref={searchRef} value={query} placeholder="Rechercher une personne, un sujet, un canal" onChange={(e) => setQuery(e.target.value)} />
           <kbd>/</kbd>
         </label>
         <span className="ib-conn">
@@ -117,7 +117,7 @@ export function InboxWorkspace({
           <Mono>
             {connectedCount}/{SOURCES.length}
           </Mono>{' '}
-          connected
+          {connectedCount > 1 ? 'connectés' : 'connecté'}
         </span>
       </header>
 
@@ -131,11 +131,11 @@ export function InboxWorkspace({
       />
 
       {extras && (
-        <nav className="ib-views" role="tablist" aria-label="Comms view">
+        <nav className="ib-views" role="tablist" aria-label="Vue des communications">
           {VIEWS.map((v) => (
             <button key={v.id} role="tab" aria-selected={view === v.id} className={`ib-seg-btn ${view === v.id ? 'is-on' : ''}`} onClick={() => setView(v.id)}>
               {v.label}
-              {v.id === 'digest' && digestUnread && <span className="ib-views-dot" aria-label="Unread" />}
+              {v.id === 'digest' && digestUnread && <span className="ib-views-dot" aria-label="Non lu" />}
             </button>
           ))}
         </nav>

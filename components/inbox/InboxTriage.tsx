@@ -33,10 +33,10 @@ export function InboxTriage({
     <aside className="ib-col ib-triage">
       <section className="ib-card">
         <header className="ib-card-h">
-          <Mono className="ib-label">Channels</Mono>
+          <Mono className="ib-label">Canaux</Mono>
           {source !== 'all' && (
             <button className="ib-reset" onClick={() => onSource('all')}>
-              Reset
+              Réinitialiser
             </button>
           )}
         </header>
@@ -48,12 +48,12 @@ export function InboxTriage({
                 <button className={`ib-check-row ${on ? 'is-on' : ''}`} onClick={() => onSource(on ? 'all' : s.id)}>
                   <SourceBadge source={s.id} selected={on} />
                   <span className="ib-check-label">{s.label}</span>
-                  <span className={`ib-dot ${connected[s.id] ? 'is-on' : ''}`} title={connected[s.id] ? 'Connected' : 'Not connected'} />
+                  <span className={`ib-dot ${connected[s.id] ? 'is-on' : ''}`} title={connected[s.id] ? 'Connecté' : 'Non connecté'} />
                   <Mono className="ib-check-n">{bySource(s.id)}</Mono>
                 </button>
                 {!connected[s.id] && (
                   <div className="ib-check-setup">
-                    <SetupLink href={setupHrefFor(s.id)} label="Set up" />
+                    <SetupLink href={setupHrefFor(s.id)} label="Configurer" />
                   </div>
                 )}
               </li>
@@ -64,10 +64,10 @@ export function InboxTriage({
 
       <section className="ib-card">
         <header className="ib-card-h">
-          <Mono className="ib-label">Range</Mono>
+          <Mono className="ib-label">Période</Mono>
           {range !== 'all' && (
             <button className="ib-reset" onClick={() => onRange('all')}>
-              Reset
+              Réinitialiser
             </button>
           )}
         </header>
