@@ -44,6 +44,16 @@ export function isOpenPath(pathname: string): boolean {
   );
 }
 
+/**
+ * L'adresse que la sonde du middleware appelle (/api/auth/check, sur le serveur lui-même). Une adresse d'écoute « tout le réseau »
+ * (0.0.0.0, ::) n'est pas une destination : on sonde alors la boucle locale. Jamais l'en-tête Host du client.
+ */
+export function adresseDeSonde(bind: string | undefined): string {
+  const h = (bind ?? '').trim();
+  if (!h || h === '0.0.0.0' || h === '::' || h === '[::]' || h === '*') return '127.0.0.1';
+  return h;
+}
+
 export function isLoopbackHost(hostname: string): boolean {
   const h = hostname.trim().toLowerCase();
   return (

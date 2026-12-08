@@ -1,0 +1,54 @@
+# CRM de l'agence, installé EN LOCAL (PC ou mini-PC de l'agence), accessible à l'équipe par le réseau local ou Tailscale.
+# Aucune exposition sur Internet. Mode d'emploi pas à pas : docs/HEBERGEMENT.md.
+#
+#   1. mkdir secrets   (puis, si vous en avez un, y déposer catalogue.json et crm.env : voir le guide)
+#   2. docker compose build
+#   3. docker compose run --rm comptes          crée les comptes ; mots de passe initiaux écrits dans ./secrets, hors de l'image
+#   4. docker compose up -d
+#
+# Par défaut le CRM n'écoute que sur 127.0.0.1 de la machine. CRM_BIND choisit l'adresse : l'adresse Tailscale de la machine, ou son
+# adresse sur le réseau local de l'agence. Le serveur refuse de démarrer sur le réseau tant qu'aucun compte n'existe.
+name: crm-agence
+
+services:
+  crm:
+    build: .
+    image: crm-agence:local
+    init: true
+    restart: unless-stopped
+    ports:
+      - "${CRM_BIND:-127.0.0.1}:${CRM_PORT:-4100}:4100"
+    environment:
+      GLADOS_DEFAULT_MODE: real
+      GLADOS_CRON: "1" # lance les automatisations (Cal.com, 3 jours sans action, brief) : UN seul hôte
+      GLADOS_ENV_LOCAL: /run/crm/crm.env # clés et réglages (CALCOM_API_KEY, CRM_JETON_DEMANDES, CRM_LIEN_RESERVATION…), lu s'il existe
+      CRM_CATALOGUE: /run/crm/catalogue.json # le vrai catalogue d'offres, hors dépôt ; absent = catalogue d'exemple, signalé
+      TZ: "${CRM_TZ:-Europe/Paris}"
+    volumes:
+      - crm-data:/app/data
+      - crm-comptes:/app/.crm-comptes
+      - crm-sauvegardes:/sauvegardes
+      - ${CRM_SECRETS_HOTE:-./secrets}:/run/crm:ro
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+
+  # Outil d'amorçage : crée les comptes de l'équipe. À lancer à la main (docker compose run --rm comptes), jamais au démarrage.
+  comptes:
+    profiles: ["outils"]
+    image: crm-agence:local
+    pull_policy: never
+    # Pas de HEALTHCHECK ni de serveur : une seule commande, puis le conteneur s'arrête.
+    entrypoint: ["node", "node_modules/tsx/dist/cli.mjs", "scripts/comptes-init.ts"]
+    environment:
+      CRM_COMPTES: "${CRM_COMPTES:-}" # identifiant:Nom:rôle,… (vide = trois comptes de démonstration : directeur, chef-projet, commercial)
+      CRM_SECRETS_DIR: /run/crm # les mots de passe initiaux sont écrits ici (./secrets sur l'hôte), jamais dans l'image ni dans un volume
+    volumes:
+      - crm-comptes:/app/.crm-comptes
+      - ${CRM_SECRETS_HOTE:-./secrets}:/run/crm
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+
+volumes:
+  crm-data:
+  crm-comptes:
+  crm-sauvegardes:

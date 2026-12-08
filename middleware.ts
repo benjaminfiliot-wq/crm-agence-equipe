@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from 'next/server';
-import { SESSION_COOKIE, UNCONFIGURED_REMOTE_MESSAGE, decideGate, isOpenPath, parseTrustedHosts, requestOriginOf } from '@/lib/auth-gate';
+import { SESSION_COOKIE, UNCONFIGURED_REMOTE_MESSAGE, adresseDeSonde, decideGate, isOpenPath, parseTrustedHosts, requestOriginOf } from '@/lib/auth-gate';
 import { isRole, type Role } from '@/lib/agence/droits';
 
 /**
@@ -27,7 +27,7 @@ type Status = { configured: boolean; authed: boolean; role: Role | null; mustCha
 const cache = new Map<string, Status & { at: number }>();
 
 function probeOrigin(req: NextRequest): string {
-  const host = (process.env.GLADOS_HOST || '127.0.0.1').trim();
+  const host = adresseDeSonde(process.env.GLADOS_HOST);
   const bracketed = host.includes(':') && !host.startsWith('[') ? `[${host}]` : host;
   // 4100 is scripts/serve.mjs's default (it always exports PORT, so this is a
   // last resort). req.nextUrl.port is EMPTY on a default-port request (behind

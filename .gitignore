@@ -47,3 +47,8 @@ public/content-media/ad-engine/
 
 # CRM de l'agence : base des comptes (hachages, sessions), jamais versionnée.
 /.crm-comptes/
+
+# Installation locale (Docker) : secrets de l'hôte et copies de sauvegarde, jamais versionnés
+/secrets/
+/sauvegardes/
+/sauvegardes-hote/

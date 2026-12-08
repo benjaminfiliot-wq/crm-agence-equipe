@@ -27,6 +27,7 @@ import { existsSync, readFileSync, renameSync } from 'node:fs';
 import { spawn } from 'node:child_process';
 import { createRequire } from 'node:module';
 import path from 'node:path';
+import { comptesActifs, isLoopback, verdictEcoute } from './garde-reseau.mjs';
 
 const MODES = ['dev', 'start', 'preview'];
 const mode = MODES.includes(process.argv[2]) ? process.argv[2] : 'dev';
@@ -50,11 +51,6 @@ function parseEnv(content) {
   return out;
 }
 
-function isLoopback(host) {
-  const h = host.trim().toLowerCase();
-  return h === 'localhost' || h.endsWith('.localhost') || h === '::1' || /^127\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(h);
-}
-
 let envLocal = {};
 try {
   envLocal = parseEnv(readFileSync(process.env.GLADOS_ENV_LOCAL ?? path.join(process.cwd(), '.env.local'), 'utf8'));
@@ -69,20 +65,17 @@ const host = get('GLADOS_HOST') || '127.0.0.1';
 const port = get('PORT') || '4100';
 const hasPassword = Boolean(get('GLADOS_PASSWORD_HASH') && get('GLADOS_SESSION_SECRET'));
 
-if (!isLoopback(host) && !hasPassword) {
-  console.error(
-    [
-      `${brandName} refuses to listen on ${host}: no operator password is set.`,
-      'Start it without GLADOS_HOST, open http://localhost:' + port + '/setup and set a password',
-      `under Security, then set GLADOS_HOST=${host} and start again.`,
-    ].join('\n'),
-  );
+// CRM d'équipe : un compte actif de l'équipe vaut mot de passe (lib/comptes.ts). Voir scripts/garde-reseau.mjs.
+const nbComptes = comptesActifs(get('CRM_COMPTES_DB') || path.join(process.cwd(), '.crm-comptes', 'comptes.db'));
+const verdict = verdictEcoute({ host, motDePasseOperateur: hasPassword, comptes: nbComptes });
+if (!verdict.ok) {
+  console.error(verdict.message);
   process.exit(1);
 }
 
 console.log(
-  hasPassword
-    ? `${brandName} · password set · listening on ${host}:${port}`
+  hasPassword || nbComptes > 0
+    ? `${brandName} · ${hasPassword ? 'password set' : `${nbComptes} compte(s) actif(s)`} · listening on ${host}:${port}`
     : `${brandName} · no password yet · this machine only · http://localhost:${port}/setup to set one`,
 );
 

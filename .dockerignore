@@ -1,0 +1,22 @@
+# Hors de l'image : dépendances reconstruites, builds, état local, secrets, tests et captures.
+node_modules
+.next
+.next-*
+.git
+.github
+data
+demo-data
+.crm-comptes
+.glados-mode
+.glados-modules.json
+.env
+.env.*
+!.env.example
+secrets
+sauvegardes
+tests
+docs/captures
+*.tsbuildinfo
+*.log
+Dockerfile
+compose*.yaml
