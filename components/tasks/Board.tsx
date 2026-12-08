@@ -14,7 +14,7 @@ import type { AgentTask } from '@/lib/schemas';
  * but `agent_crons` is empty everywhere and has no runner, so the grid shows
  * due work only and an empty column reads "Idle" rather than pretending.
  */
-const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+const DAYS = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'];
 const HOURS = [8, 9, 10, 11, 12, 13, 14, 15, 16, 17];
 
 const startOfWeek = (now: number): Date => {
@@ -115,11 +115,11 @@ export function Board({
       {/* ── To-Do rail ─────────────────────────────────────────────── */}
       <div className="shrink-0 border-b border-os-border p-4 lg:w-[248px] lg:border-b-0 lg:border-r">
         <div className="flex items-center justify-between">
-          <div className="text-[13.5px] font-medium">To-Do</div>
+          <div className="text-[13.5px] font-medium">À faire</div>
           <button
             onClick={() => { setAdding('week'); setDraft(''); }}
             className="flex h-6 w-6 items-center justify-center rounded-full bg-[var(--accent-soft)] text-[var(--accent)] transition-colors hover:bg-[var(--accent-line)]"
-            aria-label="Add a to-do"
+            aria-label="Ajouter une tâche à faire"
           >
             <Plus className="h-3.5 w-3.5" strokeWidth={2} />
           </button>
@@ -133,8 +133,8 @@ export function Board({
               className="rounded-sm-t border border-[var(--accent-line)] bg-[var(--accent-soft)] px-2 py-1.5 text-[12px]"
             >
               <div className="flex items-center gap-1.5 text-[11px] text-os-muted">
-                Linked task
-                <button onClick={clearLinked} className="ml-auto flex h-4 w-4 items-center justify-center rounded-[4px] text-os-dim transition-colors hover:text-os-text" aria-label="Clear the linked task">
+                Tâche liée
+                <button onClick={clearLinked} className="ml-auto flex h-4 w-4 items-center justify-center rounded-[4px] text-os-dim transition-colors hover:text-os-text" aria-label="Retirer la tâche liée">
                   <X className="h-3 w-3" strokeWidth={1.8} />
                 </button>
               </div>
@@ -142,13 +142,13 @@ export function Board({
                 <>
                   <div className="mt-0.5 text-os-text">{linked.task.title}</div>
                   <div className="mt-0.5 text-[11px] text-os-muted">
-                    {linked.task.agentId ? agentNames[linked.task.agentId] ?? linked.task.agentId : 'You'} · {TASK_STATUS_LABEL[linked.task.status]}
-                    {linked.task.dueAt ? ` · due ${new Date(linked.task.dueAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}` : ''}
+                    {linked.task.agentId ? agentNames[linked.task.agentId] ?? linked.task.agentId : 'Vous'} · {TASK_STATUS_LABEL[linked.task.status]}
+                    {linked.task.dueAt ? ` · échéance ${new Date(linked.task.dueAt).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}` : ''}
                   </div>
                   {linked.task.detail && <p className="mt-1 line-clamp-3 text-[11.5px] leading-snug text-os-muted">{linked.task.detail}</p>}
                 </>
               ) : (
-                <div className="mt-0.5 text-os-muted">That task is no longer on the board.</div>
+                <div className="mt-0.5 text-os-muted">Cette tâche n’est plus sur le tableau.</div>
               )}
             </div>
           )}
@@ -177,7 +177,7 @@ export function Board({
                       <button
                         onClick={() => void complete(t.id)}
                         className="mt-[3px] flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-[4px] border border-os-border-bright transition-colors hover:border-[var(--accent)]"
-                        aria-label={`Complete ${t.title}`}
+                        aria-label={`Terminer ${t.title}`}
                       >
                         {busy === t.id && <Check className="h-2.5 w-2.5 text-[var(--accent)]" strokeWidth={3} />}
                       </button>
@@ -206,7 +206,7 @@ export function Board({
                   if (e.key === 'Enter') void create(adding);
                   if (e.key === 'Escape') { setAdding(null); setDraft(''); }
                 }}
-                placeholder="What needs doing?"
+                placeholder="Que faut-il faire ?"
                 className="rounded-sm-t border border-[var(--accent-line)] bg-os-surface2 px-2 py-1.5 text-[12px] text-os-text outline-none placeholder:text-os-dim"
               />
             </div>
@@ -215,13 +215,13 @@ export function Board({
               onClick={() => { setAdding('week'); setDraft(''); }}
               className="self-start text-[12px] text-[var(--accent)] transition-opacity hover:opacity-75"
             >
-              + To-do
+              + Tâche
             </button>
           )}
 
           {groups.length === 0 && adding == null && (
             <div className="rounded-md-t border border-dashed border-os-border px-3 py-5 text-center text-[11.5px] leading-relaxed text-os-dim">
-              Nothing on your own list.
+              Rien sur votre propre liste.
             </div>
           )}
         </div>
@@ -232,10 +232,10 @@ export function Board({
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <span className="text-[13.5px] font-medium">
-              {weekStart.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
+              {weekStart.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' })}
             </span>
             <button onClick={() => setWeekOffset((w) => w - 1)} className="rounded-sm-t border border-os-border px-1.5 py-0.5 text-[11px] text-os-dim transition-colors hover:text-os-text">‹</button>
-            <button onClick={() => setWeekOffset(0)} className="rounded-sm-t border border-os-border px-2 py-0.5 text-[11px] text-os-dim transition-colors hover:text-os-text">Today</button>
+            <button onClick={() => setWeekOffset(0)} className="rounded-sm-t border border-os-border px-2 py-0.5 text-[11px] text-os-dim transition-colors hover:text-os-text">Aujourd’hui</button>
             <button onClick={() => setWeekOffset((w) => w + 1)} className="rounded-sm-t border border-os-border px-1.5 py-0.5 text-[11px] text-os-dim transition-colors hover:text-os-text">›</button>
           </div>
         </div>
@@ -272,7 +272,7 @@ export function Board({
                             <div className="px-1.5 py-1">
                               <div className="truncate text-[10.5px] text-os-text">{t.title}</div>
                               <div className="truncate font-mono text-[9px] text-os-dim">
-                                {t.agentId ? agentNames[t.agentId] ?? t.agentId : 'You'}
+                                {t.agentId ? agentNames[t.agentId] ?? t.agentId : 'Vous'}
                               </div>
                             </div>
                           </div>
@@ -284,7 +284,7 @@ export function Board({
                           onClick={() => {
                             const cell = new Date(weekStart.getFullYear(), weekStart.getMonth(), weekStart.getDate() + dayIndex, h);
                             setDraft('');
-                            const title = window.prompt(`New task — ${cell.toLocaleString('en-US', { weekday: 'short', hour: 'numeric' })}`);
+                            const title = window.prompt(`Nouvelle tâche — ${cell.toLocaleString('fr-FR', { weekday: 'short', hour: 'numeric' })}`);
                             if (title?.trim()) {
                               setDraft(title);
                               void create(null, cell.toISOString());
@@ -292,7 +292,7 @@ export function Board({
                           }}
                           className="absolute inset-1 flex items-center justify-center rounded-sm-t bg-[var(--accent-soft)] text-[10.5px] text-[var(--accent)] opacity-0 transition-opacity group-hover:opacity-100"
                         >
-                          + Add
+                          + Ajouter
                         </button>
                       )}
                     </div>
@@ -305,8 +305,8 @@ export function Board({
 
         {tasks.every((t) => t.dueAt == null) && (
           <div className="mt-3 rounded-md-t border border-dashed border-os-border px-3 py-3 text-center text-[11.5px] leading-relaxed text-os-dim">
-            Idle — no task carries a due date yet. Add one from a cell, or set a
-            due date on an existing task.
+            Au repos : aucune tâche n’a encore d’échéance. Ajoutez-en une depuis une case, ou fixez
+            une échéance sur une tâche existante.
           </div>
         )}
       </div>

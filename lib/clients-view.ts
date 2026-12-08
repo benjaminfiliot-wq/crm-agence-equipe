@@ -11,15 +11,15 @@ import type { ClientsPayload } from '@/lib/clients-data';
 import type { ClientWorkStatus } from '@/lib/schemas';
 
 const DAY = 86_400_000;
-export const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] as const;
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+export const WEEKDAYS = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'] as const;
+const MONTHS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
 
 export const STATUS_LABEL: Record<ClientWorkStatus, string> = {
-  draft: 'Draft',
-  queued: 'Queued',
-  running: 'Running',
-  done: 'Done',
-  failed: 'Failed',
+  draft: 'Brouillon',
+  queued: 'En attente',
+  running: 'En cours',
+  done: 'Terminée',
+  failed: 'Échouée',
 };
 
 export type ClientRosterRow = {
@@ -79,15 +79,15 @@ export type ClientsView = {
 
 const ymdLocal = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
-/** "3 min", "5 h", "2 d", "6 w": compact age for a table cell. */
+/** "3 min", "5 h", "2 j", "6 sem.": compact age for a table cell. */
 export function ageLabel(iso: string, now: Date): string {
   const mins = Math.max(0, Math.round((now.getTime() - Date.parse(iso)) / 60_000));
   if (mins < 60) return `${mins} min`;
   const hours = Math.round(mins / 60);
   if (hours < 48) return `${hours} h`;
   const days = Math.round(hours / 24);
-  if (days < 21) return `${days} d`;
-  return `${Math.round(days / 7)} w`;
+  if (days < 21) return `${days} j`;
+  return `${Math.round(days / 7)} sem.`;
 }
 
 /** A Slack channel id (C…/G…) links through Slack's redirect; a plain name stays text. */
@@ -161,7 +161,7 @@ export function buildClientsView(p: ClientsPayload, opts: { now?: Date; selected
   const work: ClientWorkRow[] = p.work.map((w) => ({
     id: w.id,
     clientId: w.clientId,
-    clientName: names.get(w.clientId) ?? 'Unconfirmed client',
+    clientName: names.get(w.clientId) ?? 'Client non confirmé',
     brief: w.brief,
     briefLine: briefLine(w.brief),
     status: w.status,
@@ -179,7 +179,7 @@ export function buildClientsView(p: ClientsPayload, opts: { now?: Date; selected
 
   return {
     title: 'Clients',
-    subtitle: 'Client work · draft first',
+    subtitle: 'Travail client · brouillon d’abord',
     roster,
     work,
     activity: {
@@ -203,17 +203,17 @@ export function buildClientsView(p: ClientsPayload, opts: { now?: Date; selected
   };
 }
 
-/** Why "Start draft in Superset" is disabled, or null when it may be pressed (CL-3). */
+/** Why "Lancer le brouillon dans Superset" is disabled, or null when it may be pressed (CL-3). */
 export function launchBlockedReason(v: Pick<ClientsView, 'writes' | 'mode' | 'supersetState'>, row?: Pick<ClientWorkRow, 'launchable' | 'sample' | 'statusLabel'>): string | null {
-  if (v.mode === 'filming') return 'Filming mode: read only';
-  if (row?.sample) return 'Sample data: nothing to launch';
-  if (!v.writes) return 'Launching is off on this instance (GLADOS_WRITES)';
-  if (v.supersetState !== 'connected') return 'Superset is not configured';
-  if (row && !row.launchable) return `Already ${row.statusLabel.toLowerCase()}`;
+  if (v.mode === 'filming') return 'Mode tournage : lecture seule';
+  if (row?.sample) return 'Données d’exemple : rien à lancer';
+  if (!v.writes) return 'Le lancement est désactivé sur cette instance (GLADOS_WRITES)';
+  if (v.supersetState !== 'connected') return 'Superset n’est pas configuré';
+  if (row && !row.launchable) return `Demande déjà ${row.statusLabel.toLowerCase()}`;
   return null;
 }
 
 /** Why local writes (confirm, save draft, status) are disabled, or null. */
 export function writeBlockedReason(v: Pick<ClientsView, 'mode'>): string | null {
-  return v.mode === 'filming' ? 'Filming mode: read only' : null;
+  return v.mode === 'filming' ? 'Mode tournage : lecture seule' : null;
 }

@@ -56,46 +56,46 @@ export function TasksView({
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
         <StatCard
           icon={<ListChecks className="h-3.5 w-3.5" strokeWidth={1.6} />}
-          label="Total tasks"
+          label="Total des tâches"
           value={String(stats.total.value)}
           countTo={stats.total.value}
           delta={stats.total.delta}
-          caption={`Created in the ${rangeLabel.toLowerCase()}`}
+          caption={`Créées sur les ${rangeLabel.toLowerCase()}`}
         />
         <StatCard
           icon={<Loader className="h-3.5 w-3.5" strokeWidth={1.6} />}
-          label="In progress"
+          label="En cours"
           value={String(stats.inProgress)}
           countTo={stats.inProgress}
-          caption="Being worked on right now"
+          caption="Traitées en ce moment"
         />
         <StatCard
           icon={<PauseCircle className="h-3.5 w-3.5" strokeWidth={1.6} />}
-          label="Needs you"
+          label="À traiter par vous"
           value={String(stats.needsYou)}
           countTo={stats.needsYou}
-          caption="Blocked until you act"
+          caption="Bloquées tant que vous n’agissez pas"
           tone={stats.needsYou > 0 ? 'warn' : 'default'}
         />
         <StatCard
           icon={<Timer className="h-3.5 w-3.5" strokeWidth={1.6} />}
-          label="Agent runtime"
+          label="Temps d’exécution des agents"
           value={stats.runtimeMs && stats.runsInWindow > 0 ? formatRuntime(stats.runtimeMs.value) : '—'}
           delta={stats.runtimeMs?.delta ?? undefined}
           caption={
             !stats.lastRunAt
-              ? 'No agent has run yet'
+              ? 'Aucun agent n’a encore tourné'
               : stats.runsInWindow === 0
-                ? `No runs in the ${rangeLabel.toLowerCase()} · last run ${sinceText(stats.lastRunAt, now)}`
-                : 'Time agents spent running'
+                ? `Aucune exécution sur les ${rangeLabel.toLowerCase()} · dernière exécution ${sinceText(stats.lastRunAt, now)}`
+                : 'Temps passé en exécution par les agents'
           }
         />
         <StatCard
           icon={<AlertTriangle className="h-3.5 w-3.5" strokeWidth={1.6} />}
-          label="Overdue"
+          label="En retard"
           value={stats.overdue == null ? '—' : String(stats.overdue)}
           countTo={stats.overdue ?? undefined}
-          caption={stats.overdue == null ? 'No due dates set' : 'Past due and not done'}
+          caption={stats.overdue == null ? 'Aucune échéance définie' : 'Échéance dépassée, non terminées'}
           tone={stats.overdue ? 'warn' : 'default'}
         />
       </div>

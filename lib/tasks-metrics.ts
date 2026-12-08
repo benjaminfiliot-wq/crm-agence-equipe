@@ -12,10 +12,10 @@ import type { AgentRun, AgentTask, Agent, Department } from '@/lib/schemas';
 export type RangeId = '7d' | '30d' | '90d' | '12mo';
 
 export const TASK_RANGES: { id: RangeId; label: string; days: number }[] = [
-  { id: '7d', label: 'Last 7 days', days: 7 },
-  { id: '30d', label: 'Last 30 days', days: 30 },
-  { id: '90d', label: 'Last 90 days', days: 90 },
-  { id: '12mo', label: 'Last 12 months', days: 365 },
+  { id: '7d', label: '7 derniers jours', days: 7 },
+  { id: '30d', label: '30 derniers jours', days: 30 },
+  { id: '90d', label: '90 derniers jours', days: 90 },
+  { id: '12mo', label: '12 derniers mois', days: 365 },
 ];
 
 export function resolveRange(param: string | null | undefined): (typeof TASK_RANGES)[number] {
@@ -76,14 +76,14 @@ export function latestRunAt(runs: AgentRun[]): string | null {
   return best;
 }
 
-/** "just now", "12m ago", "5h ago", "46d ago": the "last run" caption. */
+/** "à l’instant", "il y a 12 min", "il y a 5 h", "il y a 46 j": the "last run" caption. */
 export function sinceText(iso: string, now: number): string {
   const mins = Math.floor((now - ms(iso)) / 60_000);
-  if (!Number.isFinite(mins) || mins < 1) return 'just now';
-  if (mins < 60) return `${mins}m ago`;
+  if (!Number.isFinite(mins) || mins < 1) return 'à l’instant';
+  if (mins < 60) return `il y a ${mins} min`;
   const hours = Math.floor(mins / 60);
-  if (hours < 48) return `${hours}h ago`;
-  return `${Math.floor(hours / 24)}d ago`;
+  if (hours < 48) return `il y a ${hours} h`;
+  return `il y a ${Math.floor(hours / 24)} j`;
 }
 
 /** The smallest page range that would contain `iso` (the "Widen to ..."
@@ -157,12 +157,12 @@ export function taskStats(
   };
 }
 
-/** `142h 40m`, the reference's own format. */
+/** `142 h 40 min`, the reference's format in French. */
 export function formatRuntime(msTotal: number): string {
   const totalMinutes = Math.round(msTotal / 60_000);
   const h = Math.floor(totalMinutes / 60);
   const m = totalMinutes % 60;
-  return h > 0 ? `${h}h ${m}m` : `${m}m`;
+  return h > 0 ? `${h} h ${m} min` : `${m} min`;
 }
 
 // ── Task overview — paired Pending / Completed bars ────────────────────────
@@ -170,8 +170,8 @@ export function formatRuntime(msTotal: number): string {
 export type Grain = 'daily' | 'monthly' | 'yearly';
 export type OverviewBucket = { label: string; pending: number; completed: number };
 
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const MONTHS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
+const WEEKDAYS = ['Dim', 'Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam'];
 
 /**
  * Buckets for the paired-bar chart. `pending` counts tasks created in the
@@ -379,7 +379,7 @@ export function outcomeTrend(runs: AgentRun[], days: number, now: number): Outco
 
 // ── Task deep link (?task=<id>) ────────────────────────────────────────────
 
-export const TASK_STATUS_LABEL: Record<AgentTask['status'], string> = { open: 'Open', doing: 'In progress', blocked: 'Blocked', done: 'Done' };
+export const TASK_STATUS_LABEL: Record<AgentTask['status'], string> = { open: 'Ouverte', doing: 'En cours', blocked: 'Bloquée', done: 'Terminée' };
 
 /**
  * The task a `/tasks?task=<id>` link asks for (Home's Needs you rows, the
@@ -398,10 +398,10 @@ export function linkedTask(tasks: AgentTask[], id: string | string[] | null | un
 // ── To-Do rail grouping ────────────────────────────────────────────────────
 
 export const HORIZONS: { id: 'week' | 'month' | 'quarter' | 'someday'; label: string }[] = [
-  { id: 'week', label: 'This week' },
-  { id: 'month', label: 'This month' },
-  { id: 'quarter', label: 'This quarter' },
-  { id: 'someday', label: 'Someday' },
+  { id: 'week', label: 'Cette semaine' },
+  { id: 'month', label: 'Ce mois-ci' },
+  { id: 'quarter', label: 'Ce trimestre' },
+  { id: 'someday', label: 'Un jour' },
 ];
 
 /** The operator's own lane, grouped for the rail. Tasks with no horizon fall
@@ -414,6 +414,6 @@ export function todoGroups(tasks: AgentTask[]): { id: string; label: string; tas
     tasks: mine.filter((t) => t.horizon === h.id),
   }));
   const unsorted = mine.filter((t) => t.horizon == null);
-  if (unsorted.length > 0) groups.push({ id: 'unsorted', label: 'Unsorted', tasks: unsorted });
+  if (unsorted.length > 0) groups.push({ id: 'unsorted', label: 'Non classées', tasks: unsorted });
   return groups.filter((g) => g.tasks.length > 0);
 }

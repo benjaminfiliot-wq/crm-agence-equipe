@@ -58,7 +58,7 @@ export function StatCard({
                 : 'bg-[color-mix(in_srgb,var(--err)_12%,transparent)] text-[var(--err)]'
             }`}
           >
-            {up ? '↑' : '↓'} {Math.abs(delta)}%
+            {up ? '↑' : '↓'} {String(Math.abs(delta)).replace('.', ',')}%
           </span>
         )}
       </div>

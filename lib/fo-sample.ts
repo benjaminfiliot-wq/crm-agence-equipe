@@ -123,10 +123,10 @@ export function sampleClients(now: Date = new Date()): { roster: ClientConfirmat
   return {
     roster,
     work: [
-      w(1, 'sample-northwind', 1, 'draft', 'Audience: founders. Deliverable: three hooks for the spring launch reel. Deadline: Friday.'),
-      w(2, 'sample-harbor', 3, 'running', 'Deliverable: landing page copy for the new consult offer.'),
-      w(3, 'sample-northwind', 6, 'done', 'Deliverable: email sequence, five emails, for the webinar replay.'),
-      w(4, 'sample-acme', 12, 'failed', 'Deliverable: case study draft from the Q3 call notes.'),
+      w(1, 'sample-northwind', 1, 'draft', 'Public : fondateurs. Livrable : trois accroches pour la vidéo de lancement de printemps. Échéance : vendredi.'),
+      w(2, 'sample-harbor', 3, 'running', 'Livrable : textes de la page de destination pour la nouvelle offre de conseil.'),
+      w(3, 'sample-northwind', 6, 'done', 'Livrable : séquence de cinq e-mails pour le replay du webinaire.'),
+      w(4, 'sample-acme', 12, 'failed', 'Livrable : brouillon d’étude de cas à partir des notes d’appel du T3.'),
     ],
   };
 }

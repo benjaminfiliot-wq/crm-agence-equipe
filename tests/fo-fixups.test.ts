@@ -84,7 +84,7 @@ describe('/tasks?task=<id> (Home Needs you, the composer)', () => {
     expect(at).toBeGreaterThan(-1);
     const focus = html.slice(at, at + 2500);
     expect(focus).toContain('Approve the wire batch');
-    expect(focus).toContain('Blocked');
+    expect(focus).toContain('Bloquée');
     // the filter shows the one task, not the rest of the list
     if (cookie.startsWith('glados')) {
       expect(focus).toContain('data-selected="true"');
@@ -94,7 +94,8 @@ describe('/tasks?task=<id> (Home Needs you, the composer)', () => {
 
   test.each(TREES)('%s: a link to a task that is gone says so', async (_n, cookie) => {
     const html = await renderTasks(cookie, { task: 'no-such-task' });
-    expect(html).toContain('That task is no longer on the board.');
+    // GladOS keeps its English line; Classic is in French
+    expect(html).toContain(cookie.startsWith('glados') ? 'That task is no longer on the board.' : 'Cette tâche n’est plus sur le tableau.');
   }, 30_000);
 
   test.each(TREES)('%s: no ?task, no focus', async (_n, cookie) => {

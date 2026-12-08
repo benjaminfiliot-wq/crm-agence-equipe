@@ -25,11 +25,11 @@ export function RunsEmpty({
   if (!lastRunAt) {
     return (
       <>
-        <div className="text-[13px] text-os-muted">No agent runs recorded yet</div>
+        <div className="text-[13px] text-os-muted">Aucune exécution d’agent enregistrée pour l’instant</div>
         <div className="max-w-[260px] text-[12px] leading-relaxed text-os-dim">
-          Success rate is measured from real runs.
+          Le taux de réussite est mesuré sur de vraies exécutions.
         </div>
-        <SetupLink href="/agents" hint="Agents run on the host; bring one online to start recording runs." />
+        <SetupLink href="/agents" hint="Les agents s’exécutent sur l’hôte ; mettez-en un en ligne pour commencer à enregistrer des exécutions." />
       </>
     );
   }
@@ -40,14 +40,14 @@ export function RunsEmpty({
   return (
     <>
       <div className="text-[13px] text-os-muted">
-        No runs in {windowLabel} · last run {sinceText(lastRunAt, now)}
+        Aucune exécution sur {windowLabel} · dernière exécution {sinceText(lastRunAt, now)}
       </div>
       {offer && (
         <Link
           href={`/tasks?range=${offer.id}#outcomes`}
           className="text-[12px] text-[var(--accent)] underline-offset-2 hover:underline"
         >
-          Widen to {offer.days === 365 ? '12 months' : `${offer.days} days`}
+          Élargir à {offer.days === 365 ? '12 mois' : `${offer.days} jours`}
         </Link>
       )}
     </>

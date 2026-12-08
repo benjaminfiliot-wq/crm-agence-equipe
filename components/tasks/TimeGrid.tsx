@@ -12,7 +12,7 @@ import type { AgentTask } from '@/lib/schemas';
  * when the visible week has no timed task (one line instead of ten empty
  * rows). A day header press filters the To-Do rail to that day.
  */
-const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+const DAYS = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'];
 const HOURS = [8, 9, 10, 11, 12, 13, 14, 15, 16, 17];
 
 export const startOfWeek = (now: number): Date => {
@@ -29,7 +29,7 @@ function sameHour(iso: string, cell: Date): boolean {
 function CellAdd({ cell, onAdd, active, setActive }: { cell: Date; onAdd: (title: string, at: Date) => void; active: boolean; setActive: (on: boolean) => void }) {
   const [draft, setDraft] = useState('');
   const input = useRef<HTMLInputElement>(null);
-  const when = cell.toLocaleString('en-US', { weekday: 'short', hour: 'numeric' });
+  const when = cell.toLocaleString('fr-FR', { weekday: 'short', hour: 'numeric' });
   return (
     <GPopover
       open={active}
@@ -37,11 +37,11 @@ function CellAdd({ cell, onAdd, active, setActive }: { cell: Date; onAdd: (title
         setActive(o);
         if (!o) setDraft('');
       }}
-      label={`New task, ${when}`}
+      label={`Nouvelle tâche, ${when}`}
       initialFocus={input}
       className="wg-cell-pop"
       trigger={(p) => (
-        <GButton {...p} variant="icon" size="compact" aria-label={`Add a task at ${when}`} className="wg-cell-add">
+        <GButton {...p} variant="icon" size="compact" aria-label={`Ajouter une tâche ${when}`} className="wg-cell-add">
           <Plus size={13} strokeWidth={1.75} aria-hidden />
         </GButton>
       )}
@@ -56,10 +56,10 @@ function CellAdd({ cell, onAdd, active, setActive }: { cell: Date; onAdd: (title
           setActive(false);
         }}
       >
-        <span className="wg-cap">New task · {when}</span>
-        <GInput ref={input} value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="What needs doing?" aria-label="Task title" />
-        <GButton type="submit" variant="ink" size="sm" disabled={!draft.trim()} disabledReason="Type a title first">
-          Add
+        <span className="wg-cap">Nouvelle tâche · {when}</span>
+        <GInput ref={input} value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="Que faut-il faire ?" aria-label="Titre de la tâche" />
+        <GButton type="submit" variant="ink" size="sm" disabled={!draft.trim()} disabledReason="Saisissez d’abord un titre">
+          Ajouter
         </GButton>
       </form>
     </GPopover>
@@ -100,21 +100,21 @@ export function TimeGrid({
   return (
     <div className="wg-grid">
       <div className="wg-grid-head">
-        <span className="wg-grid-month">{weekStart.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}</span>
+        <span className="wg-grid-month">{weekStart.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' })}</span>
         <div className="wg-grid-nav">
-          <GButton variant="icon" size="compact" aria-label="Previous week" onClick={() => setWeekOffset((w) => w - 1)}>
+          <GButton variant="icon" size="compact" aria-label="Semaine précédente" onClick={() => setWeekOffset((w) => w - 1)}>
             <ChevronLeft size={14} strokeWidth={1.75} aria-hidden />
           </GButton>
-          <GButton size="compact" onClick={() => setWeekOffset(0)} disabled={weekOffset === 0} disabledReason="Already on this week">
-            Today
+          <GButton size="compact" onClick={() => setWeekOffset(0)} disabled={weekOffset === 0} disabledReason="Vous êtes déjà sur cette semaine">
+            Aujourd’hui
           </GButton>
-          <GButton variant="icon" size="compact" aria-label="Next week" onClick={() => setWeekOffset((w) => w + 1)}>
+          <GButton variant="icon" size="compact" aria-label="Semaine suivante" onClick={() => setWeekOffset((w) => w + 1)}>
             <ChevronRight size={14} strokeWidth={1.75} aria-hidden />
           </GButton>
         </div>
       </div>
       <div className="wg-grid-scroll">
-        <div className="wg-grid-table" role="grid" aria-label="Week of timed tasks">
+        <div className="wg-grid-table" role="grid" aria-label="Semaine des tâches horodatées">
           <div className="wg-grid-row" role="row">
             <span role="columnheader" />
             {DAYS.map((d, i) => {
@@ -128,7 +128,7 @@ export function TimeGrid({
                     aria-pressed={dayFilter === key}
                     data-today={key === todayKey || undefined}
                     className="wg-grid-daybtn"
-                    title={`Show what is due ${date.toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' })}`}
+                    title={`Afficher ce qui est à rendre le ${date.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'short' })}`}
                     onClick={() => onDay(dayFilter === key ? null : key, label)}
                   >
                     {label}
@@ -139,9 +139,9 @@ export function TimeGrid({
           </div>
           {collapsed ? (
             <div className="wg-grid-empty">
-              <span className="wg-cap">No timed tasks this week.</span>
+              <span className="wg-cap">Aucune tâche horodatée cette semaine.</span>
               <GButton size="sm" onClick={() => setExpanded(true)}>
-                Show hours
+                Afficher les heures
               </GButton>
             </div>
           ) : (
@@ -157,9 +157,9 @@ export function TimeGrid({
                   return (
                     <div key={i} role="gridcell" className="wg-grid-cell">
                       {items.map((t) => (
-                        <span key={t.id} className="wg-grid-task" title={`${t.title} · ${t.agentId ? agentNames[t.agentId] ?? t.agentId : 'You'}`}>
+                        <span key={t.id} className="wg-grid-task" title={`${t.title} · ${t.agentId ? agentNames[t.agentId] ?? t.agentId : 'Vous'}`}>
                           <span className="wg-grid-task-title">{t.title}</span>
-                          <span className="wg-grid-task-who">{t.agentId ? agentNames[t.agentId] ?? t.agentId : 'You'}</span>
+                          <span className="wg-grid-task-who">{t.agentId ? agentNames[t.agentId] ?? t.agentId : 'Vous'}</span>
                         </span>
                       ))}
                       {items.length === 0 && <CellAdd cell={cell} onAdd={onAdd} active={activeCell === key} setActive={(o) => setActiveCell(o ? key : null)} />}

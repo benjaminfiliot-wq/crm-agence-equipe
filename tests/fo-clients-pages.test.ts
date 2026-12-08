@@ -77,16 +77,16 @@ describe('clients view model', () => {
 
   test('CL-3: launch is blocked with the reason until writes are on and Superset is configured', () => {
     const v = buildClientsView(live(), { now: NOW });
-    expect(launchBlockedReason(v)).toBe('Launching is off on this instance (GLADOS_WRITES)');
+    expect(launchBlockedReason(v)).toBe('Le lancement est désactivé sur cette instance (GLADOS_WRITES)');
     const on = buildClientsView({ ...live(), writes: true }, { now: NOW });
-    expect(launchBlockedReason(on)).toBe('Superset is not configured');
+    expect(launchBlockedReason(on)).toBe('Superset n’est pas configuré');
     const ready = buildClientsView({ ...live(), writes: true, superset: { ...live().superset, state: 'connected' } }, { now: NOW });
     expect(launchBlockedReason(ready)).toBeNull();
     const running = ready.work.find((w) => w.status === 'running')!;
-    expect(launchBlockedReason(ready, running)).toBe('Already running');
+    expect(launchBlockedReason(ready, running)).toBe('Demande déjà en cours');
     const filming = buildClientsView({ ...live(), mode: 'filming', sample: true }, { now: NOW });
-    expect(launchBlockedReason(filming)).toBe('Filming mode: read only');
-    expect(writeBlockedReason(filming)).toBe('Filming mode: read only');
+    expect(launchBlockedReason(filming)).toBe('Mode tournage : lecture seule');
+    expect(writeBlockedReason(filming)).toBe('Mode tournage : lecture seule');
   });
 
   test('a Slack channel id links; a bare name stays text', () => {
@@ -97,18 +97,21 @@ describe('clients view model', () => {
 
   test('ages are compact', () => {
     expect(ageLabel('2026-10-12T14:57:00Z', NOW)).toBe('3 min');
-    expect(ageLabel('2026-10-10T15:00:00Z', NOW)).toBe('2 d');
+    expect(ageLabel('2026-10-10T15:00:00Z', NOW)).toBe('2 j');
   });
 });
 
 describe('/clients trees', () => {
   test('blank install, Attio and Superset unkeyed: Not configured with a Set up link, no zero roster, New request disabled', () => {
     const v = buildClientsView(payload(), { now: NOW });
-    for (const html of [render(createElement(ClientsG, { view: v, setup: SETUP })), render(createElement(ClientsClassic, { view: v, setup: SETUP }))]) {
-      expect(html).toContain('Attio not configured');
+    // GladOS keeps its English copy; Classic is in French
+    const trees: [string, string[]][] = [
+      [render(createElement(ClientsG, { view: v, setup: SETUP })), ['Attio not configured', 'Confirm or add a client first', 'No work requests yet.']],
+      [render(createElement(ClientsClassic, { view: v, setup: SETUP })), ['Attio non configuré', 'Confirmez ou ajoutez d’abord un client', 'Aucune demande de travail pour l’instant.']],
+    ];
+    for (const [html, copy] of trees) {
+      for (const t of copy) expect(html).toContain(t);
       expect(html).toContain('href="/integrations#attio"');
-      expect(html).toContain('Confirm or add a client first');
-      expect(html).toContain('No work requests yet.');
       expect(html).not.toContain('data-sample-badge');
     }
   });
@@ -116,7 +119,7 @@ describe('/clients trees', () => {
   test('keyed, none confirmed: the empty line names Attio deals', () => {
     const v = buildClientsView(payload({ attio: { state: 'connected' } }), { now: NOW });
     expect(render(createElement(ClientsG, { view: v, setup: SETUP }))).toContain('Confirm a client from your Attio deals.');
-    expect(render(createElement(ClientsClassic, { view: v, setup: SETUP }))).toContain('Confirm a client from your Attio deals.');
+    expect(render(createElement(ClientsClassic, { view: v, setup: SETUP }))).toContain('Confirmez un client à partir de vos opportunités Attio.');
   });
 
   test('sample: badge on both trees, rows are the fixture', () => {
@@ -134,16 +137,16 @@ describe('/clients trees', () => {
   test('populated: copy from the spec, launch disabled with the GLADOS_WRITES reason', () => {
     const v = buildClientsView(live(), { now: NOW });
     const g = render(createElement(ClientsG, { view: v, setup: SETUP }));
-    for (const t of ['Clients', 'Client work · draft first', 'Request activity', 'Roster', 'Work requests', 'Request rhythm', 'Open requests']) expect(g).toContain(t);
+    for (const t of ['Clients', 'Travail client · brouillon d’abord', 'Request activity', 'Roster', 'Work requests', 'Request rhythm', 'Open requests']) expect(g).toContain(t);
     const c = render(createElement(ClientsClassic, { view: v, setup: SETUP }));
-    for (const t of ['Request activity', 'Request volume', 'Roster', 'Work requests', 'Request rhythm']) expect(c).toContain(t);
+    for (const t of ['Activité des demandes', 'Volume de demandes', 'Portefeuille', 'Demandes de travail', 'Rythme des demandes']) expect(c).toContain(t);
     expect(c).not.toMatch(/data-g=/);
   });
 
   test('launch copy and gate live in the shared hook (AC-13)', () => {
     const hook = read('components/clients/use-clients.ts');
     expect(hook).toContain("{ confirm: true }");
-    expect(hook).toContain('An agent drafts in a new workspace. Nothing is sent to the client.');
+    expect(hook).toContain('Un agent rédige un brouillon dans un nouvel espace de travail. Rien n’est envoyé au client.');
   });
 });
 

@@ -29,10 +29,10 @@ export function ActivityGraph({
   if (!activity) {
     return (
       <div className="glass-panel flex min-h-[300px] flex-col px-5 py-4">
-        <div className="glass-label">My Activity</div>
+        <div className="glass-label">Mon activité</div>
         <div className="flex flex-1 flex-col items-center justify-center gap-2 text-center">
           <RunsEmpty
-            windowLabel={`the ${rangeLabel.toLowerCase()}`}
+            windowLabel={`les ${rangeLabel.toLowerCase()}`}
             lastRunAt={lastRunAt}
             now={now}
             minDays={rangeDays}
@@ -48,7 +48,7 @@ export function ActivityGraph({
   return (
     <div className="glass-panel flex min-h-[300px] flex-col px-5 py-4">
       <div className="flex items-start justify-between">
-        <div className="glass-label">My Activity</div>
+        <div className="glass-label">Mon activité</div>
         <span className="glass-chip rounded-full px-2 py-0.5 text-[11.5px] text-os-dim">
           {rangeLabel}
         </span>
@@ -57,11 +57,11 @@ export function ActivityGraph({
       <div className="mt-3">
         {activity.delta != null && (
           <div className={`text-[11.5px] tabular-nums ${up ? 'text-[var(--accent)]' : 'text-[var(--err)]'}`}>
-            {up ? '+' : ''}{activity.delta}%
+            {up ? '+' : ''}{String(activity.delta).replace('.', ',')}%
           </div>
         )}
         <div className="text-[40px] font-normal leading-none tabular-nums">{activity.pct}%</div>
-        <div className="mt-1 text-[11.5px] text-os-dim">of agent runs succeeded</div>
+        <div className="mt-1 text-[11.5px] text-os-dim">des exécutions des agents ont réussi</div>
       </div>
 
       <div className="relative mt-5 flex flex-1 items-end gap-2">
@@ -72,7 +72,7 @@ export function ActivityGraph({
         >
           <span className="tasks-marker h-px flex-1" style={{ background: 'var(--hairline)' }} />
           <span className="glass-chip ml-2 shrink-0 rounded-full px-2 py-0.5 font-mono text-[10px] text-os-muted">
-            {activity.peakRuns} runs
+            {activity.peakRuns} {activity.peakRuns > 1 ? 'exécutions' : 'exécution'}
           </span>
         </div>
 
@@ -103,7 +103,7 @@ export function ActivityGraph({
               </span>
               <span className="font-mono text-[9.5px] text-os-dim">{d.label}</span>
               <div className="glass-solid pointer-events-none absolute -top-7 z-10 whitespace-nowrap rounded-sm-t border border-os-border bg-os-surface px-2 py-1 font-mono text-[10px] text-os-muted invisible translate-y-1.5 transition-transform group-hover:visible group-hover:translate-y-0">
-                {d.runs} runs
+                {d.runs} {d.runs > 1 ? 'exécutions' : 'exécution'}
               </div>
             </div>
           );

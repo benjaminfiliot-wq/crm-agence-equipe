@@ -64,13 +64,13 @@ describe('/clients Legacy tree', () => {
     expect(html).toContain('Attio is not connected yet.');
     expect(html).toContain('href="/integrations#attio"');
     expect(html).toContain('href="/integrations#superset"');
-    expect(html).toContain('Confirm or add a client first');
-    expect(html).toContain('No work requests yet.');
+    expect(html).toContain('Confirmez ou ajoutez d’abord un client');
+    expect(html).toContain('Aucune demande de travail pour l’instant.');
     expect(html).not.toContain('data-sample-badge');
   });
 
   test('keyed, none confirmed: the empty line names Attio deals', () => {
-    expect(clients(clientsPayload({ attio: { state: 'connected' } }))).toContain('Confirm a client from your Attio deals.');
+    expect(clients(clientsPayload({ attio: { state: 'connected' } }))).toContain('Confirmez un client à partir de vos opportunités Attio.');
   });
 
   test('sample: the SAMPLE chip, fixture rows, requests read only', () => {
@@ -79,14 +79,14 @@ describe('/clients Legacy tree', () => {
     legacyClean(html, 'ClientsLegacy');
     expect(html).toContain('data-sample-badge');
     expect(html).toContain('Northwind Studio');
-    expect(html).toContain('Sample data: add a client to write a real request');
+    expect(html).toContain('Données d’exemple : ajoutez un client pour rédiger une vraie demande');
   });
 
   test('populated: FO cards in FO order and no fee, term or revenue (CL-4)', () => {
     const s = sampleClients(NOW);
     const html = clients(clientsPayload({ ...s, attio: { state: 'connected' } }));
     legacyClean(html, 'ClientsLegacy');
-    const order = ['Request Activity', 'Request Volume', 'Request Rhythm', 'Roster', 'Busiest day', 'New request', 'Work requests'].map((t) => html.indexOf(t));
+    const order = ['Activité des demandes', 'Volume de demandes', 'Rythme des demandes', 'Portefeuille', 'Jour le plus chargé', 'Nouvelle demande', 'Demandes de travail'].map((t) => html.indexOf(t));
     expect(order.every((i) => i > -1)).toBe(true);
     expect([...order].sort((a, b) => a - b)).toEqual(order);
     for (const part of ['StepLine', 'MeterStack', 'DotMatrix', 'InsightCard']) expect(html).toContain(`data-l="${part}"`);

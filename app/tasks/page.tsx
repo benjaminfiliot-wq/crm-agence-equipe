@@ -34,8 +34,8 @@ export default function TasksPage(props: { searchParams?: { range?: string; task
   return (
     <div>
       <PageHeader
-        eyebrow="Agent work across the board"
-        title="Tasks"
+        eyebrow="Le travail des agents, en un coup d’œil"
+        title="Tâches"
         right={<RangePill range={range.id} />}
       />
       <TasksView
