@@ -13,6 +13,7 @@
     "typecheck": "tsc --noEmit",
     "seed": "tsx scripts/seed.ts",
     "comptes:init": "tsx scripts/comptes-init.ts",
+    "sauvegarde": "node scripts/sauvegarde.mjs",
     "verif-publication": "node scripts/verif-publication.mjs",
     "verif-publication:fichiers": "node scripts/verif-publication.mjs --fichiers"
   },
